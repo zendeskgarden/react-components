@@ -9,10 +9,12 @@ import { styled, css } from 'styled-components';
 
 import { componentStyles } from '../../theming/utils/componentStyles';
 import { getColor } from '../../theming/utils/getColor';
+import { getIconRenderSize } from '../../theming/utils/getIconRenderSize';
 import { IButtonProps } from '../../types/elements';
 import type { WithTheme } from '../../types/views';
 import { IStyledButtonProps, StyledButton, getHeight } from './StyledButton';
 import { StyledIcon } from './StyledIcon';
+import { StyledSplitButton } from './StyledSplitButton';
 
 export const COMPONENT_ID = 'buttons.icon_button';
 
@@ -163,6 +165,11 @@ const iconStyles = (props: WithTheme<IButtonProps>) => {
   `;
 };
 
+/**
+ * 1. In a split button, a small chevron renders at the compact icon size,
+ *    overriding the icon button's default icon size. Standalone icon buttons
+ *    keep the default icon size at every button size.
+ */
 export const StyledIconButton = styled(StyledButton)<WithTheme>`
   ${iconButtonStyles};
 
@@ -173,6 +180,12 @@ export const StyledIconButton = styled(StyledButton)<WithTheme>`
   & svg {
     width: ${props => props.theme.space.md};
     height: ${props => props.theme.space.md};
+  }
+
+  /* [1] */
+  ${StyledSplitButton} && svg {
+    width: ${props => getIconRenderSize(props.theme, props.$size === 'small')};
+    height: ${props => getIconRenderSize(props.theme, props.$size === 'small')};
   }
 
   ${componentStyles};
