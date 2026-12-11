@@ -153,7 +153,7 @@
     "overrides": {
       "cacache>tar": "7.5.22",
       "jsdom>undici": "7.30.2",
-      "lerna>tar": "7.5.22"
+      "lerna>tar": "8.0.2"
     }
   }
 }
