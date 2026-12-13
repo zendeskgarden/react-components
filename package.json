@@ -40,18 +40,18 @@
     "access": "public"
   },
   "scripts": {
-    "build": "tsdown --config config/tsdown.config.ts && pnpm check:dist",
-    "build:demo": "storybook build --config-dir config/storybook --output-dir .cache/demo",
+    "build": "tsdown && pnpm check:dist",
+    "build:demo": "storybook build --output-dir .cache/demo",
     "check:consumers": "scripts/check-consumers.js",
     "check:dist": "scripts/check-dist.js",
-    "format": "oxfmt --config config/oxfmtrc.json",
+    "format": "oxfmt",
     "lint:ci": "pnpm format --check && pnpm lint && pnpm lint:css && pnpm lint:js && pnpm typecheck",
-    "lint:css": "stylelint --config config/stylelint.config.js ./src/views/**/*.ts",
-    "lint:js": "eslint --config config/eslint.config.js --max-warnings 0 .",
-    "lint": "oxlint --config config/oxlintrc.json",
-    "start": "storybook dev --config-dir config/storybook --no-version-updates -p 6006",
+    "lint:css": "stylelint \"src/views/**/*.{ts,tsx}\"",
+    "lint:js": "eslint --max-warnings 0 .",
+    "lint": "oxlint",
+    "start": "storybook dev --no-version-updates -p 6006",
     "tag": "scripts/tag.js",
-    "test": "vitest --config config/vitest.config.ts",
+    "test": "vitest",
     "typecheck": "tsc -b && tsc -p config/tsconfig.sc5.json"
   },
   "dependencies": {

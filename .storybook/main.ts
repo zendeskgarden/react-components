@@ -8,7 +8,7 @@
 import type { StorybookConfig } from '@storybook/react-vite';
 import svgr from 'vite-plugin-svgr';
 
-import svgrConfig from '../svgr.config.json' with { type: 'json' };
+import svgrConfig from '../config/svgr.config.json' with { type: 'json' };
 
 const PACKAGE_VERSION = JSON.stringify('storybook');
 
@@ -28,7 +28,7 @@ const config: StorybookConfig = {
     disableTelemetry: true
   },
   framework: '@storybook/react-vite',
-  stories: ['../../demo/**/*.@(mdx|stories.tsx)'],
+  stories: ['../demo/**/*.@(mdx|stories.tsx)'],
   staticDirs: ['./static'],
   viteFinal
 };

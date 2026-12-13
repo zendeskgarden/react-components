@@ -1,5 +1,5 @@
 {
-  "extends": "./tsconfig.json",
+  "extends": "../tsconfig.json",
   "compilerOptions": {
     "incremental": false,
     "paths": { "styled-components": ["./styled-components-5.d.ts"] },
