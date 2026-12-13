@@ -22,7 +22,8 @@ const colorStyles = ({ theme }: WithTheme<IStyledPillProps>) => {
     theme,
     hue: 'neutralHue',
     shade: 1200,
-    transparency: theme.colors.base === 'dark' ? theme.opacity[1100] : theme.opacity[200]
+    light: { transparency: theme.opacity[200] },
+    dark: { transparency: theme.opacity[1100] }
   });
   const boxShadow = theme.shadows.lg('0', theme.space.xxs, shadowColor);
   /*
