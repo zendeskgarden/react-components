@@ -45,7 +45,7 @@ const IconButtons = ({ isCompact }: IProps) => (
 
 /* `Accordion.Actions` never toggles the section: no `preventDefault` needed. */
 const ActionButtons = () => (
-  <Accordion.Actions>
+  <>
     <Tooltip content="Edit">
       <IconButton aria-label="Edit" isBasic isPill onClick={() => undefined}>
         <PencilIcon />
@@ -56,7 +56,7 @@ const ActionButtons = () => (
         <TrashIcon />
       </IconButton>
     </Tooltip>
-  </Accordion.Actions>
+  </>
 );
 
 interface IArgs extends IAccordionProps {
@@ -77,7 +77,11 @@ export const AccordionStory = ({ sections, ...args }: IArgs) => (
               <Accordion.Description>{section.description}</Accordion.Description>
             )}
           </Accordion.Label>
-          {!!args.hasActions && <ActionButtons />}
+          {!!args.hasActions && (
+            <Accordion.Actions>
+              <ActionButtons />
+            </Accordion.Actions>
+          )}
           {!!args.hasIconButtons && <IconButtons isCompact={args.isCompact || false} />}
         </Accordion.Header>
         <Accordion.Panel>{section.panel}</Accordion.Panel>
