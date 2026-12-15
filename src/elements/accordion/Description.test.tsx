@@ -52,8 +52,24 @@ describe('Description', () => {
     expect(description).toHaveAttribute('data-garden-version', PACKAGE_VERSION);
   });
 
-  it('sets aria-hidden', () => {
+  it('sets aria-hidden inside a header', () => {
     const { container } = renderDescription({ 'aria-hidden': false });
+
+    expect(container.querySelector(DESCRIPTION)).toHaveAttribute('aria-hidden', 'true');
+  });
+
+  it('does not set aria-hidden outside a header', () => {
+    const { getByText } = render(
+      <Accordion.Description>Last updated 2 hours ago</Accordion.Description>
+    );
+
+    expect(getByText('Last updated 2 hours ago')).not.toHaveAttribute('aria-hidden');
+  });
+
+  it('honors consumer aria-hidden outside a header', () => {
+    const { container } = render(
+      <Accordion.Description aria-hidden="true">Last updated 2 hours ago</Accordion.Description>
+    );
 
     expect(container.querySelector(DESCRIPTION)).toHaveAttribute('aria-hidden', 'true');
   });

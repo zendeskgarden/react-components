@@ -31,9 +31,9 @@ const DescriptionComponent = forwardRef<HTMLSpanElement, HTMLAttributes<HTMLSpan
         ref={ref}
         id={descriptionId}
         {...props}
-        /* Referenced by the label's `aria-describedby`, so kept out of the
-         * button's accessible name. */
-        aria-hidden="true"
+        /* Referenced by the label's `aria-describedby` inside a `Header`, so
+         * kept out of the button's accessible name. */
+        aria-hidden={setDescriptionId ? 'true' : props['aria-hidden']}
         data-garden-id={COMPONENT_IDS['accordions.description']}
         data-garden-version={PACKAGE_VERSION}
       />
