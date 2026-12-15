@@ -195,58 +195,76 @@ describe('SortableCell', () => {
         </Table>
       );
 
-      it('renders a polite status region as a sibling of the button', () => {
-        const { getByRole } = render(tree({ sort: 'asc' }));
-        const button = getByRole('button');
-        const status = getByRole('status');
+      const getRegion = (container: HTMLElement) => {
+        const region = container.querySelector<HTMLElement>('[aria-live]');
 
-        expect(status).toHaveAttribute('aria-live', 'polite');
-        expect(status.parentElement).toBe(button.parentElement);
-        expect(button).not.toContainElement(status);
+        expect(region).toBeInTheDocument();
+
+        return region as HTMLElement;
+      };
+
+      it('renders a polite live region as a sibling of the button', () => {
+        const { container, getByRole } = render(tree({ sort: 'asc' }));
+        const button = getByRole('button');
+        const region = getRegion(container);
+
+        expect(region).toHaveAttribute('aria-live', 'polite');
+        expect(region.parentElement).toBe(button.parentElement);
+        expect(button).not.toContainElement(region);
+      });
+
+      /* A visually hidden `role="status"` (or `<output>`) is announced twice by VoiceOver with Safari */
+      it('does not use the status role or an output element', () => {
+        const { container, queryByRole } = render(tree({ sort: 'asc' }));
+        const region = getRegion(container);
+
+        expect(region).not.toHaveAttribute('role');
+        expect(region.tagName).not.toBe('OUTPUT');
+        expect(queryByRole('status')).not.toBeInTheDocument();
       });
 
       it('announces the active sort label and is empty when unsorted', () => {
-        const { getByRole, rerender } = render(tree());
+        const { container, rerender } = render(tree());
 
-        expect(getByRole('status')).toBeEmptyDOMElement();
+        expect(getRegion(container)).toBeEmptyDOMElement();
 
         rerender(tree({ sort: 'asc' }));
 
-        expect(getByRole('status')).toHaveTextContent('sorted ascending');
+        expect(getRegion(container)).toHaveTextContent('sorted ascending');
 
         rerender(tree({ sort: 'desc' }));
 
-        expect(getByRole('status')).toHaveTextContent('sorted descending');
+        expect(getRegion(container)).toHaveTextContent('sorted descending');
 
         rerender(tree());
 
-        expect(getByRole('status')).toBeEmptyDOMElement();
+        expect(getRegion(container)).toBeEmptyDOMElement();
       });
 
       it('keeps the same element across sort changes so the change is announced', () => {
-        const { getByRole, rerender } = render(tree({ sort: 'asc' }));
-        const before = getByRole('status');
+        const { container, rerender } = render(tree({ sort: 'asc' }));
+        const before = getRegion(container);
 
         rerender(tree({ sort: 'desc' }));
 
-        expect(getByRole('status')).toBe(before);
+        expect(getRegion(container)).toBe(before);
       });
 
       it('uses customized text', () => {
-        const { getByRole } = render(
+        const { container } = render(
           tree({ sort: 'desc', sortLabels: { descending: 'orden descendente' } })
         );
 
-        expect(getByRole('status')).toHaveTextContent('orden descendente');
+        expect(getRegion(container)).toHaveTextContent('orden descendente');
       });
 
       it('is visually hidden but not removed from the accessibility tree', () => {
-        const { getByRole } = render(tree({ sort: 'asc' }));
-        const status = getByRole('status');
+        const { container } = render(tree({ sort: 'asc' }));
+        const region = getRegion(container);
 
-        expect(status).toHaveStyle(hideVisually());
-        expect(status).not.toHaveAttribute('hidden');
-        expect(status).not.toHaveStyle('display: none');
+        expect(region).toHaveStyle(hideVisually());
+        expect(region).not.toHaveAttribute('hidden');
+        expect(region).not.toHaveStyle('display: none');
       });
     });
 

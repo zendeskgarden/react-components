@@ -113,8 +113,10 @@ export const SortableCell = forwardRef<HTMLButtonElement, ISortableCellProps>(
           </StyledSortableFillIconWrapper>
         </StyledSortableButton>
         {/* Announces the new sort state while the button keeps focus. VoiceOver with Safari
-            does not announce `aria-sort` changes, and the button name alone is only read on focus */}
-        <StyledSortableStatus aria-live="polite">{sortLabel}</StyledSortableStatus>
+            does not announce `aria-sort` changes, and the button name alone is only read on focus.
+            Do not give this region `role="status"` (or use `<output>`); when visually hidden
+            it is announced twice by VoiceOver with Safari. */}
+        <StyledSortableStatus>{sortLabel}</StyledSortableStatus>
       </StyledHeaderCell>
     );
   }
