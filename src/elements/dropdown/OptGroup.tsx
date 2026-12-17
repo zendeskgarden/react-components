@@ -19,10 +19,7 @@ import { StyledOptionContent } from '../../views/dropdown/StyledOptionContent';
 import { StyledOptionTypeIcon } from '../../views/dropdown/StyledOptionTypeIcon';
 import { COMPONENT_IDS } from '../utils';
 
-/**
- * @extends LiHTMLAttributes<HTMLLIElement>
- */
-export const OptGroup = forwardRef<HTMLLIElement, IOptGroupProps>(
+const OptGroupComponent = forwardRef<HTMLLIElement, IOptGroupProps>(
   ({ children, content, icon, legend, 'aria-label': ariaLabel, onMouseDown, ...props }, ref) => {
     const { getOptGroupProps, isCompact } = useComboboxContext();
     /* Prevent listbox collapse */
@@ -30,7 +27,7 @@ export const OptGroup = forwardRef<HTMLLIElement, IOptGroupProps>(
     /* This useText logic ensures that the group has a valid `aria-label`, either
      * specified directly or provided implicitly by the `label` prop. */
     const groupAriaLabel = useText(
-      OptGroup,
+      OptGroupComponent,
       { 'aria-label': ariaLabel },
       'aria-label',
       'Group',
@@ -95,10 +92,15 @@ export const OptGroup = forwardRef<HTMLLIElement, IOptGroupProps>(
   }
 );
 
-OptGroup.displayName = 'OptGroup';
+OptGroupComponent.displayName = 'Combobox.OptGroup';
 
-OptGroup.propTypes = {
+OptGroupComponent.propTypes = {
   content: PropTypes.any,
   icon: PropTypes.any,
   legend: PropTypes.string
 };
+
+/**
+ * @extends LiHTMLAttributes<HTMLLIElement>
+ */
+export const OptGroup = OptGroupComponent;

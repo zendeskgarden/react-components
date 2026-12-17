@@ -12,8 +12,6 @@ import { render } from '../../test/render';
 import { IOptGroupProps } from '../../types/elements';
 import { Combobox } from './Combobox';
 import { Field } from './Field';
-import { OptGroup } from './OptGroup';
-import { Option } from './Option';
 
 interface ITestOptGroupProps extends IOptGroupProps {
   optGroupTestId?: string;
@@ -23,9 +21,9 @@ const TestOptGroup = forwardRef<HTMLLIElement, ITestOptGroupProps>(
   ({ optGroupTestId = 'optgroup', children, ...props }, ref) => (
     <Field>
       <Combobox defaultExpanded>
-        <OptGroup data-test-id={optGroupTestId} {...props} ref={ref}>
+        <Combobox.OptGroup data-test-id={optGroupTestId} {...props} ref={ref}>
           {children}
-        </OptGroup>
+        </Combobox.OptGroup>
       </Combobox>
     </Field>
   )
@@ -40,7 +38,7 @@ describe('OptGroup', () => {
     console.error = vi.fn();
 
     expect(() => {
-      render(<OptGroup />);
+      render(<Combobox.OptGroup />);
     }).toThrow('Error: this component must be rendered within a <Combobox>.');
 
     console.error = originalError;
@@ -58,8 +56,8 @@ describe('OptGroup', () => {
     const { getByTestId } = render(
       <Field>
         <Combobox defaultExpanded>
-          <Option value="foo" />
-          <OptGroup data-test-id="optgroup" />
+          <Combobox.Option value="foo" />
+          <Combobox.OptGroup data-test-id="optgroup" />
         </Combobox>
       </Field>
     );

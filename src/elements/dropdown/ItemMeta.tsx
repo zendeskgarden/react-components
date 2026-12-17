@@ -27,7 +27,7 @@ const ItemMetaComponent = forwardRef<HTMLDivElement, HTMLAttributes<HTMLDivEleme
   }
 );
 
-ItemMetaComponent.displayName = 'Item.Meta';
+ItemMetaComponent.displayName = 'Menu.ItemMeta';
 
 /**
  * @extends HTMLAttributes<HTMLDivElement>

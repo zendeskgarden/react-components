@@ -11,10 +11,7 @@ import { useMenuContext } from '../../hooks/dropdown/useMenuContext';
 import { StyledSeparator } from '../../views/dropdown/StyledSeparator';
 import { COMPONENT_IDS } from '../utils';
 
-/**
- * @extends LiHTMLAttributes<HTMLLIElement>
- */
-export const Separator = forwardRef<HTMLLIElement, LiHTMLAttributes<HTMLLIElement>>(
+const SeparatorComponent = forwardRef<HTMLLIElement, LiHTMLAttributes<HTMLLIElement>>(
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   ({ children, ...props }, ref) => {
     const { getSeparatorProps } = useMenuContext();
@@ -33,4 +30,9 @@ export const Separator = forwardRef<HTMLLIElement, LiHTMLAttributes<HTMLLIElemen
   }
 );
 
-Separator.displayName = 'Separator';
+SeparatorComponent.displayName = 'Menu.Separator';
+
+/**
+ * @extends LiHTMLAttributes<HTMLLIElement>
+ */
+export const Separator = SeparatorComponent;

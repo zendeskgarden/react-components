@@ -37,14 +37,14 @@ import { StyledValue } from '../../views/dropdown/StyledValue';
 import { COMPONENT_IDS } from '../utils';
 import { toOptions } from './comboboxUtils';
 import { Listbox } from './Listbox';
+import { OptGroup } from './OptGroup';
+import { Option } from './Option';
+import { OptionMeta } from './OptionMeta';
 import { TagGroup } from './TagGroup';
 
 const MAX_TAGS = 4;
 
-/**
- * @extends HTMLAttributes<HTMLDivElement>
- */
-export const Combobox = forwardRef<HTMLDivElement, IComboboxProps>(
+const ComboboxComponent = forwardRef<HTMLDivElement, IComboboxProps>(
   (
     {
       children,
@@ -165,14 +165,14 @@ export const Combobox = forwardRef<HTMLDivElement, IComboboxProps>(
       [isAutocomplete, isBare, isEditable]
     );
     const expandTags = useText(
-      Combobox,
+      ComboboxComponent,
       { renderExpandTags },
       'renderExpandTags',
       '+ {{value}} more',
       isMultiselectable || false
     );
     const _listboxAriaLabel = useText(
-      Combobox,
+      ComboboxComponent,
       { listboxAriaLabel },
       'listboxAriaLabel',
       'Options'
@@ -430,9 +430,9 @@ export const Combobox = forwardRef<HTMLDivElement, IComboboxProps>(
   }
 );
 
-Combobox.displayName = 'Combobox';
+ComboboxComponent.displayName = 'Combobox';
 
-Combobox.propTypes = {
+ComboboxComponent.propTypes = {
   activeIndex: PropTypes.number,
   defaultActiveIndex: PropTypes.number,
   defaultExpanded: PropTypes.bool,
@@ -463,3 +463,16 @@ Combobox.propTypes = {
   startIcon: PropTypes.any,
   validation: PropTypes.oneOf(VALIDATION)
 };
+
+/**
+ * @extends HTMLAttributes<HTMLDivElement>
+ */
+export const Combobox = ComboboxComponent as typeof ComboboxComponent & {
+  OptGroup: typeof OptGroup;
+  Option: typeof Option;
+  OptionMeta: typeof OptionMeta;
+};
+
+Combobox.OptGroup = OptGroup;
+Combobox.Option = Option;
+Combobox.OptionMeta = OptionMeta;

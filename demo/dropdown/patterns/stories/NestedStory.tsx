@@ -13,11 +13,7 @@ import {
   Grid,
   IComboboxProps,
   IMenuProps,
-  Item,
   Menu,
-  OptGroup,
-  Option,
-  Separator,
   Span
 } from '../../../../src/index';
 import { ITEMS, OPTIONS, SUB_ITEMS, SUB_OPTION_VALUES, SUB_OPTIONS } from './data';
@@ -84,13 +80,13 @@ export const NestedStory = (args: IMenuProps) => {
             <Combobox isEditable={false} onChange={handleComboboxChange} {...state}>
               {options.map((option, index) =>
                 'options' in option ? (
-                  <OptGroup key={index} aria-label={option['aria-label']}>
+                  <Combobox.OptGroup key={index} aria-label={option['aria-label']}>
                     {option.options.map(subOption => (
-                      <Option key={subOption.value} {...subOption} />
+                      <Combobox.Option key={subOption.value} {...subOption} />
                     ))}
-                  </OptGroup>
+                  </Combobox.OptGroup>
                 ) : (
-                  <Option
+                  <Combobox.Option
                     key={option.value}
                     hasSelection={option.type === 'next' && hasSelection}
                     {...option}
@@ -99,7 +95,7 @@ export const NestedStory = (args: IMenuProps) => {
                     {option.type === 'next' && !!hasSelection && (
                       <Span hidden>(contains a selected option)</Span>
                     )}
-                  </Option>
+                  </Combobox.Option>
                 )
               )}
             </Combobox>
@@ -110,13 +106,13 @@ export const NestedStory = (args: IMenuProps) => {
             <Menu {...args} button="Menu" onChange={handleMenuChange}>
               {items.map(item =>
                 'isSeparator' in item ? (
-                  <Separator key={item.value} />
+                  <Menu.Separator key={item.value} />
                 ) : (
-                  <Item key={item.value} {...item}>
+                  <Menu.Item key={item.value} {...item}>
                     {item.value}
                     {item.type === 'next' && <Span hidden>Go to submenu</Span>}
                     {item.type === 'previous' && <Span hidden>Go to previous menu</Span>}
-                  </Item>
+                  </Menu.Item>
                 )
               )}
             </Menu>

@@ -5,7 +5,12 @@
  * found at http://www.apache.org/licenses/LICENSE-2.0.
  */
 
-import { IItemProps, IItemGroupProps, IOptGroupProps, IOptionProps } from '../../../src/index';
+import {
+  IMenuItemGroupProps,
+  IMenuItemProps,
+  IOptGroupProps,
+  IOptionProps
+} from '../../../src/index';
 import { BUTTON_TYPE } from './data';
 
 export interface IOption extends Omit<IOptionProps, 'icon'> {
@@ -18,13 +23,13 @@ export interface IOptGroup extends Omit<IOptGroupProps, 'icon'> {
   options: IOption[];
 }
 
-export interface IItem extends Omit<IItemProps, 'icon'> {
+export interface IItem extends Omit<IMenuItemProps, 'icon'> {
   icon?: boolean;
   meta?: string;
   isSeparator?: boolean;
 }
 
-export interface IItemGroup extends Omit<IItemGroupProps, 'icon'> {
+export interface IItemGroup extends Omit<IMenuItemGroupProps, 'icon'> {
   icon?: boolean;
   items: IItem[];
 }

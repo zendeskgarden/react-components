@@ -11,9 +11,9 @@ import { Children, ReactNode, isValidElement } from 'react';
 import { IOptGroupProps, IOptionProps } from '../../types/elements';
 
 /**
- * Convert `Option` props to a valid object for `useCombobox`.
+ * Convert `Combobox.Option` props to a valid object for `useCombobox`.
  *
- * @param props `Option` props.
+ * @param props `Combobox.Option` props.
  *
  * @returns A valid `IOption` object.
  */
@@ -28,8 +28,9 @@ export const toOption = (props: IOptionProps): IOption => {
 };
 
 /**
- * Convert an array of `Option` and `OptGroup` children to a valid `options`
- * data structure for `useCombobox` (collect `tagProps` along the way).
+ * Convert an array of `Combobox.Option` and `Combobox.OptGroup` children to a
+ * valid `options` data structure for `useCombobox` (collect `tagProps` along
+ * the way).
  *
  * @param children The `children` prop from `Combobox`.
  * @param optionTagProps A collection that maps option values to tag props.

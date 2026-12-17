@@ -17,13 +17,14 @@ import { useGardenTheme } from '../../theming/utils/useGardenTheme';
 import { useWindow } from '../../theming/utils/useWindow';
 import { DROPDOWN_PLACEMENT, IButtonProps, IMenuProps } from '../../types/elements';
 import { mergeRefs } from '../../utils/shared/mergeRefs';
+import { Item } from './Item';
+import { ItemGroup } from './ItemGroup';
+import { ItemMeta } from './ItemMeta';
 import { MenuList } from './MenuList';
 import { toItems } from './menuUtils';
+import { Separator } from './Separator';
 
-/**
- * @extends HTMLAttributes<HTMLUListElement>
- */
-export const Menu = forwardRef<HTMLUListElement, IMenuProps>(
+const MenuComponent = forwardRef<HTMLUListElement, IMenuProps>(
   (
     {
       button,
@@ -143,9 +144,9 @@ export const Menu = forwardRef<HTMLUListElement, IMenuProps>(
   }
 );
 
-Menu.displayName = 'Menu';
+MenuComponent.displayName = 'Menu';
 
-Menu.propTypes = {
+MenuComponent.propTypes = {
   appendToNode: PropTypes.any,
   button: PropTypes.any.isRequired,
   buttonProps: PropTypes.object,
@@ -164,3 +165,18 @@ Menu.propTypes = {
   selectedItems: PropTypes.arrayOf(PropTypes.any),
   zIndex: PropTypes.number
 };
+
+/**
+ * @extends HTMLAttributes<HTMLUListElement>
+ */
+export const Menu = MenuComponent as typeof MenuComponent & {
+  Item: typeof Item;
+  ItemGroup: typeof ItemGroup;
+  ItemMeta: typeof ItemMeta;
+  Separator: typeof Separator;
+};
+
+Menu.Item = Item;
+Menu.ItemGroup = ItemGroup;
+Menu.ItemMeta = ItemMeta;
+Menu.Separator = Separator;

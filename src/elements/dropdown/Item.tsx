@@ -15,7 +15,7 @@ import { LiHTMLAttributes, MutableRefObject, forwardRef, useMemo } from 'react';
 import { ItemProvider } from '../../context/dropdown/ItemContext';
 import { useItemGroupContext } from '../../hooks/dropdown/useItemGroupContext';
 import { useMenuContext } from '../../hooks/dropdown/useMenuContext';
-import { IItemProps, OPTION_TYPE, OptionType } from '../../types/elements';
+import { IMenuItemProps, OPTION_TYPE, OptionType } from '../../types/elements';
 import { mergeRefs } from '../../utils/shared/mergeRefs';
 import { StyledItem } from '../../views/dropdown/StyledItem';
 import { StyledItemAnchor } from '../../views/dropdown/StyledItemAnchor';
@@ -23,7 +23,6 @@ import { StyledItemContent } from '../../views/dropdown/StyledItemContent';
 import { StyledItemIcon } from '../../views/dropdown/StyledItemIcon';
 import { StyledItemTypeIcon } from '../../views/dropdown/StyledItemTypeIcon';
 import { COMPONENT_IDS } from '../utils';
-import { ItemMeta } from './ItemMeta';
 import { toItem } from './menuUtils';
 
 const renderActionIcon = (itemType?: OptionType) => {
@@ -44,7 +43,7 @@ const renderActionIcon = (itemType?: OptionType) => {
  *    https://dequeuniversity.com/rules/axe/4.2/svg-img-alt
  */
 
-const ItemComponent = forwardRef<HTMLLIElement, IItemProps>(
+const ItemComponent = forwardRef<HTMLLIElement, IMenuItemProps>(
   (
     {
       children,
@@ -162,7 +161,7 @@ const ItemComponent = forwardRef<HTMLLIElement, IItemProps>(
   }
 );
 
-ItemComponent.displayName = 'Item';
+ItemComponent.displayName = 'Menu.Item';
 
 ItemComponent.propTypes = {
   href: PropTypes.string,
@@ -179,8 +178,4 @@ ItemComponent.propTypes = {
 /**
  * @extends LiHTMLAttributes<HTMLLIElement>
  */
-export const Item = ItemComponent as typeof ItemComponent & {
-  Meta: typeof ItemMeta;
-};
-
-Item.Meta = ItemMeta;
+export const Item = ItemComponent;

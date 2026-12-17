@@ -8,17 +8,17 @@
 import { IMenuItemBase, IMenuItemSeparator, MenuItem } from '@zendeskgarden/container-menu';
 import { Children, ReactNode, isValidElement } from 'react';
 
-import { IItemGroupProps, IItemProps } from '../../types/elements';
+import { IMenuItemGroupProps, IMenuItemProps } from '../../types/elements';
 
 /**
- * Convert `Item` props to a valid object for `useMenu`.
+ * Convert `Menu.Item` props to a valid object for `useMenu`.
  *
- * @param props `Item` props.
+ * @param props `Menu.Item` props.
  *
  * @returns A valid `useMenu` item object.
  */
 export const toItem = (
-  props: IItemProps & { selectionType?: IItemGroupProps['type'] }
+  props: IMenuItemProps & { selectionType?: IMenuItemGroupProps['type'] }
 ): IMenuItemBase => ({
   value: props.value,
   label: props.label,
@@ -33,10 +33,10 @@ export const toItem = (
 });
 
 /**
- * Convert an array of `Item` and `ItemGroup` children to a valid `items`
- * data structure for `useMenu`.
+ * Convert an array of `Menu.Item` and `Menu.ItemGroup` children to a valid
+ * `items` data structure for `useMenu`.
  *
- * @param children The `children` prop from `Combobox`.
+ * @param children The `children` prop from `Menu`.
  * @param type The group type, if any.
  *
  * @returns A valid `IUseMenuProps['items']` data structure.
@@ -45,16 +45,16 @@ export const toItems = (children: ReactNode, type?: 'radio' | 'checkbox') =>
   Children.toArray(children).reduce((items: MenuItem[], item) => {
     const retVal = items;
 
-    if (isValidElement<IItemProps | Omit<IItemGroupProps, 'value'>>(item)) {
+    if (isValidElement<IMenuItemProps | Omit<IMenuItemGroupProps, 'value'>>(item)) {
       if ('value' in item.props) {
         retVal.push(toItem({ ...item.props, selectionType: type }));
       } else {
-        const props: IItemGroupProps = item.props;
+        const props: IMenuItemGroupProps = item.props;
         const groupLabel = props.legend || props['aria-label'];
         const isSelectableGroup = props.type && ['checkbox', 'radio'].includes(props.type);
 
         /**
-         * The only other JSX element we care about is an `ItemGroup`; if a
+         * The only other JSX element we care about is a `Menu.ItemGroup`; if a
          * legend/label/type doesn't exist, ignore the element
          */
         if (groupLabel || isSelectableGroup) {

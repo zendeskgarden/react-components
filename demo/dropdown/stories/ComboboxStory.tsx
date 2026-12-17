@@ -15,9 +15,7 @@ import {
   ComboboxField as Field,
   Grid,
   IComboboxProps,
-  IOptionProps,
-  OptGroup,
-  Option
+  IOptionProps
 } from '../../../src/index';
 import { IOption, Options } from './types';
 
@@ -25,14 +23,14 @@ const toLabel = (option: IOption) => option.label || option.value;
 
 const ComboboxOption = ({ icon, meta, ...props }: IOption) => {
   return (
-    <Option icon={icon ? <Icon /> : undefined} {...props}>
+    <Combobox.Option icon={icon ? <Icon /> : undefined} {...props}>
       {!!meta && (
         <>
           <span>{props.children || toLabel(props)}</span>
-          <Option.Meta>{meta}</Option.Meta>
+          <Combobox.OptionMeta>{meta}</Combobox.OptionMeta>
         </>
       )}
-    </Option>
+    </Combobox.Option>
   );
 };
 
@@ -137,11 +135,11 @@ export const ComboboxStory = ({
               onChange={composeEventHandlers(handleChange, onChange)}
             >
               {options.length === 0 ? (
-                <Option label="No options found" isDisabled value="" />
+                <Combobox.Option label="No options found" isDisabled value="" />
               ) : (
                 options.map(({ icon, ...option }, index) =>
                   'options' in option ? (
-                    <OptGroup key={index} icon={icon ? <Icon /> : undefined} {...option}>
+                    <Combobox.OptGroup key={index} icon={icon ? <Icon /> : undefined} {...option}>
                       {option.options.map(({ icon: groupIcon, ...groupOption }) => (
                         <ComboboxOption
                           key={groupOption.value}
@@ -150,7 +148,7 @@ export const ComboboxStory = ({
                           tagProps={getTagProps({ icon: groupIcon, ...groupOption })}
                         />
                       ))}
-                    </OptGroup>
+                    </Combobox.OptGroup>
                   ) : (
                     <ComboboxOption
                       key={option.value}

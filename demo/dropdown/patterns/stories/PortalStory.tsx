@@ -12,9 +12,7 @@ import {
   Combobox,
   ComboboxField as Field,
   IGardenTheme,
-  Item,
   Menu,
-  Option,
   Paragraph
 } from '../../../../src/index';
 import { getColor } from '../../../../src/theming/utils/getColor';
@@ -49,15 +47,15 @@ export const PortalStory = ({ listboxAppendToNode, menuAppendToNode }: IArgs) =>
             listboxAppendToNode={listboxAppendToNode ? portalNode.current || undefined : undefined}
             listboxMinHeight="fit-content"
           >
-            <Option value="One" />
-            <Option value="Two" />
-            <Option value="Three" />
-            <Option value="Four" />
-            <Option value="Five" />
-            <Option value="Six" />
-            <Option value="Seven" />
-            <Option value="Eight" />
-            <Option value="Nine" />
+            <Combobox.Option value="One" />
+            <Combobox.Option value="Two" />
+            <Combobox.Option value="Three" />
+            <Combobox.Option value="Four" />
+            <Combobox.Option value="Five" />
+            <Combobox.Option value="Six" />
+            <Combobox.Option value="Seven" />
+            <Combobox.Option value="Eight" />
+            <Combobox.Option value="Nine" />
           </Combobox>
         </Field>
         <Paragraph style={{ marginTop: 20 }}>
@@ -76,15 +74,15 @@ export const PortalStory = ({ listboxAppendToNode, menuAppendToNode }: IArgs) =>
           appendToNode={menuAppendToNode ? portalNode.current || undefined : undefined}
           minHeight="fit-content"
         >
-          <Item value="One" />
-          <Item value="Two" />
-          <Item value="Three" />
-          <Item value="Four" />
-          <Item value="Five" />
-          <Item value="Six" />
-          <Item value="Seven" />
-          <Item value="Eight" />
-          <Item value="Nine" />
+          <Menu.Item value="One" />
+          <Menu.Item value="Two" />
+          <Menu.Item value="Three" />
+          <Menu.Item value="Four" />
+          <Menu.Item value="Five" />
+          <Menu.Item value="Six" />
+          <Menu.Item value="Seven" />
+          <Menu.Item value="Eight" />
+          <Menu.Item value="Nine" />
         </Menu>
         <Paragraph style={{ marginTop: 20 }}>
           Turnip greens yarrow ricebean rutabaga endive cauliflower sea lettuce kohlrabi amaranth

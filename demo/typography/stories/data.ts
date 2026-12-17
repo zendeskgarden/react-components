@@ -301,13 +301,7 @@ if __name__ == '__main__':
  */
 
 import React from 'react';
-import {
-  Combobox,
-  ComboboxField as Field,
-  ComboboxTag as Tag,
-  Grid,
-  Option
-} from '@zendeskgarden/react-components';
+import { Combobox, ComboboxField as Field, Grid, Tag } from '@zendeskgarden/react-components';
 import { ReactComponent as AvatarIcon } from '@zendeskgarden/svg-icons/src/16/user-solo-stroke.svg';
 
 const OPTIONS = [
@@ -353,7 +347,7 @@ const Example = () => {
           <Field.Label>Horticulturalists</Field.Label>
           <Combobox isMultiselectable maxHeight="auto">
             {OPTIONS.map(option => (
-              <Option
+              <Combobox.Option
                 key={option}
                 icon={<AvatarIcon />}
                 isSelected={option === 'Huckleberry Finn'}
@@ -361,8 +355,8 @@ const Example = () => {
                 value={option}
               >
                 {option.split(' ')[0]}
-                <Option.Meta>{option.split(' ').slice(-1)[0]}</Option.Meta>
-              </Option>
+                <Combobox.OptionMeta>{option.split(' ').slice(-1)[0]}</Combobox.OptionMeta>
+              </Combobox.Option>
             ))}
           </Combobox>
         </Field>

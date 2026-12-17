@@ -44,13 +44,7 @@ export { Dropzone } from './elements/draggable/Dropzone';
 /* dropdown */
 export { Combobox } from './elements/dropdown/Combobox';
 export { Field as ComboboxField } from './elements/dropdown/Field';
-export { Item } from './elements/dropdown/Item';
-export { ItemGroup } from './elements/dropdown/ItemGroup';
 export { Menu } from './elements/dropdown/Menu';
-export { OptGroup } from './elements/dropdown/OptGroup';
-export { Option } from './elements/dropdown/Option';
-export { Separator } from './elements/dropdown/Separator';
-export { Tag as ComboboxTag } from './elements/dropdown/Tag';
 
 /* form */
 export { Checkbox } from './elements/form/Checkbox';
@@ -216,7 +210,6 @@ export {
   type IComboboxLabelProps,
   type IComboboxMessageProps,
   type IComboboxProps,
-  type IComboboxTagProps,
   type IDatePickerProps,
   type IDatePickerRangeProps,
   type IDotsProps,
@@ -243,12 +236,12 @@ export {
   type IInlineProps,
   type IInputGroupProps,
   type IInputProps,
-  type IItemGroupProps,
-  type IItemProps,
   type IKbdProps,
   type ILabelProps,
   type ILabeledColor,
   type IMediaInputProps,
+  type IMenuItemGroupProps,
+  type IMenuItemProps,
   type IMenuProps,
   type IMessageProps,
   type IModalProps,

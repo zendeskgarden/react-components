@@ -11,7 +11,7 @@ import { HTMLAttributes, forwardRef, useMemo } from 'react';
 import { ItemGroupProvider } from '../../context/dropdown/ItemGroupContext';
 import { useMenuContext } from '../../hooks/dropdown/useMenuContext';
 import { useText } from '../../theming/utils/useText';
-import { IItemGroupProps } from '../../types/elements';
+import { IMenuItemGroupProps } from '../../types/elements';
 import { StyledItem } from '../../views/dropdown/StyledItem';
 import { StyledItemContent } from '../../views/dropdown/StyledItemContent';
 import { StyledItemGroup } from '../../views/dropdown/StyledItemGroup';
@@ -19,17 +19,14 @@ import { StyledItemTypeIcon } from '../../views/dropdown/StyledItemTypeIcon';
 import { StyledSeparator } from '../../views/dropdown/StyledSeparator';
 import { COMPONENT_IDS } from '../utils';
 
-/**
- * @extends LiHTMLAttributes<HTMLLIElement>
- */
-export const ItemGroup = forwardRef<HTMLLIElement, IItemGroupProps>(
+const ItemGroupComponent = forwardRef<HTMLLIElement, IMenuItemGroupProps>(
   ({ children, content, legend, icon, 'aria-label': ariaLabel, type, ...props }, ref) => {
     const { isCompact, getItemGroupProps } = useMenuContext();
 
     /* This useText logic ensures that the group has a valid `aria-label`, either
      * specified directly or provided implicitly by the `label` prop. */
     const groupAriaLabel = useText(
-      ItemGroup,
+      ItemGroupComponent,
       { 'aria-label': ariaLabel },
       'aria-label',
       'Group',
@@ -98,11 +95,16 @@ export const ItemGroup = forwardRef<HTMLLIElement, IItemGroupProps>(
   }
 );
 
-ItemGroup.displayName = 'ItemGroup';
+ItemGroupComponent.displayName = 'Menu.ItemGroup';
 
-ItemGroup.propTypes = {
+ItemGroupComponent.propTypes = {
   content: PropTypes.any,
   icon: PropTypes.any,
   legend: PropTypes.string,
   type: PropTypes.oneOf(['checkbox', 'radio', undefined])
 };
+
+/**
+ * @extends LiHTMLAttributes<HTMLLIElement>
+ */
+export const ItemGroup = ItemGroupComponent;

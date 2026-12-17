@@ -23,8 +23,6 @@ import {
   IMenuProps,
   IconButton,
   Input,
-  Item,
-  ItemGroup,
   Menu,
   Tooltip,
   getColor,
@@ -107,17 +105,17 @@ const Content = ({
               placement="bottom-end"
               selectedItems={[{ value: isSystem ? 'system' : colorScheme }]}
             >
-              <ItemGroup aria-label="appearance" type="radio">
-                <Item icon={<LightIcon />} value="light">
+              <Menu.ItemGroup aria-label="appearance" type="radio">
+                <Menu.Item icon={<LightIcon />} value="light">
                   Light
-                </Item>
-                <Item icon={<DarkIcon />} value="dark">
+                </Menu.Item>
+                <Menu.Item icon={<DarkIcon />} value="dark">
                   Dark
-                </Item>
-                <Item icon={<SystemIcon />} isSelected value="system">
+                </Menu.Item>
+                <Menu.Item icon={<SystemIcon />} isSelected value="system">
                   System
-                </Item>
-              </ItemGroup>
+                </Menu.Item>
+              </Menu.ItemGroup>
             </Menu>
           </Grid.Col>
         </Grid.Row>
