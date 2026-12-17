@@ -58,6 +58,63 @@ For a `DatePickerRange`, give each field its own hint, or put a shared hint on
 the enclosing `Fieldset` and reference its `id` from each input's
 `aria-describedby`.
 
+### Validating typed dates
+
+Users can type dates the calendar won't let them pick: text that doesn't
+parse, a date outside `minValue`/`maxValue`, a required field left empty, or,
+in a `DatePickerRange`, an End before Start. `onChange` isn't called for these,
+so without an `onValueSettled` handler you can't tell people what went wrong.
+Showing them the error helps them fix it, and WCAG requires it ([3.3.1 Error
+Identification](https://www.w3.org/WAI/WCAG22/Understanding/error-identification)),
+so handle `onValueSettled` and show its `reason` in a `Field.Message`.
+
+`onValueSettled` is called when a field settles (focus leaves it,
+<kbd>Enter</kbd>, the field is emptied, or a day is picked) with
+`{ date, inputValue, valid, reason }`, plus `field` for a `DatePickerRange`.
+`reason` is `'malformed'`, `'out-of-range'`, `'required'` or (`DatePickerRange`
+only) `'out-of-order'`.
+
+Handling `onValueSettled` also changes what a field shows once it settles:
+
+- **With a handler**, the field keeps what was typed, so users can see and fix
+  it next to your message. A valid date keeps the format it was typed in, and
+  an emptied `DatePickerRange` field commits `undefined`.
+- **Without one**, the field shows the committed value, as in earlier
+  versions. Invalid text reverts, an emptied field is restored, and a valid
+  date is reformatted.
+
+```jsx
+import { DatePicker } from '@zendeskgarden/react-datepickers';
+
+const MESSAGES = {
+  malformed: 'Enter a date in M/D/YYYY format.',
+  'out-of-range': 'Enter a date in 2026.',
+  required: 'Enter a date.'
+};
+
+const [value, setValue] = useState();
+const [reason, setReason] = useState();
+
+<Field>
+  <Field.Label>Date</Field.Label>
+  <Field.Hint>Use M/D/YYYY format</Field.Hint>
+  <DatePicker
+    hasTrigger
+    value={value}
+    onChange={setValue}
+    minValue={new Date(2026, 0, 1)}
+    maxValue={new Date(2026, 11, 31)}
+    onValueSettled={result => setReason(result.reason)}
+  >
+    <Input validation={reason ? 'error' : undefined} />
+  </DatePicker>
+  {reason && <Field.Message validation="error">{MESSAGES[reason]}</Field.Message>}
+</Field>;
+```
+
+The pattern stories show each `reason`, for both `DatePicker` and
+`DatePickerRange`.
+
 ### Sizing
 
 By default, `<DatePicker>` renders the input as provided, and width styles on it
