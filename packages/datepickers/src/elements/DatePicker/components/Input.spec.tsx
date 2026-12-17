@@ -299,11 +299,11 @@ describe('Input', () => {
     expect(input).toHaveValue('February 6, 2019');
   });
 
-  it('preserves the typed format after closing the calendar without selecting a different day', async () => {
+  it('preserves the typed format after closing the calendar without selecting a different day, with an onValueSettled handler', async () => {
     const ControlledExample = () => {
       const [value, setValue] = React.useState<Date | undefined>(DEFAULT_DATE);
 
-      return <Example value={value} onChange={setValue} />;
+      return <Example value={value} onChange={setValue} onValueSettled={jest.fn()} />;
     };
     const { getByRole, getByTestId } = render(<ControlledExample />);
     const input = getByTestId('input');
@@ -316,11 +316,11 @@ describe('Input', () => {
     expect(input).toHaveValue('1/4/2019');
   });
 
-  it('preserves the typed format after closing the calendar by clicking outside', async () => {
+  it('preserves the typed format after closing the calendar by clicking outside, with an onValueSettled handler', async () => {
     const ControlledExample = () => {
       const [value, setValue] = React.useState<Date | undefined>(DEFAULT_DATE);
 
-      return <Example value={value} onChange={setValue} />;
+      return <Example value={value} onChange={setValue} onValueSettled={jest.fn()} />;
     };
     const { getByRole, getByTestId } = render(<ControlledExample />);
     const input = getByTestId('input');
@@ -334,9 +334,9 @@ describe('Input', () => {
     expect(input).toHaveValue('1/4/2019');
   });
 
-  it('does not discard unparseable typed text when closing the calendar by clicking outside', async () => {
+  it('does not discard unparseable typed text when closing the calendar by clicking outside, with an onValueSettled handler', async () => {
     const { getByRole, getByTestId } = render(
-      <Example value={DEFAULT_DATE} onChange={onChangeSpy} />
+      <Example value={DEFAULT_DATE} onChange={onChangeSpy} onValueSettled={jest.fn()} />
     );
     const input = getByTestId('input');
 

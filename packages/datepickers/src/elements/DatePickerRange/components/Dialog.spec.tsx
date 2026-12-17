@@ -409,7 +409,7 @@ describe('DatePickerRange.Dialog', () => {
       };
 
       const { getAllByRole, getByRole, getByTestId } = render(
-        <ControlledExample endValue={new Date(2019, 2, 5)} />
+        <ControlledExample endValue={new Date(2019, 2, 5)} onValueSettled={jest.fn()} />
       );
       const startInput = getByTestId('start');
       const endInput = getByTestId('end');

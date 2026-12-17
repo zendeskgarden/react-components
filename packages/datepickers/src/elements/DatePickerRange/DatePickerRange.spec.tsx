@@ -159,14 +159,9 @@ describe('DatePickerRange', () => {
       expect(getByTestId('end')).toHaveValue('March 5, 2019');
     });
 
-    it('commits the new start and clears the end, as before, when the new start is after the existing end and keepTypedInput is false', async () => {
+    it('commits the new start and clears the end, as before, when the new start is after the existing end and there is no onValueSettled handler', async () => {
       const { getAllByRole, getByTestId } = render(
-        <Example
-          endValue={DEFAULT_END_VALUE}
-          onChange={onChangeSpy}
-          onValueSettled={onValueSettledSpy}
-          keepTypedInput={false}
-        />
+        <Example endValue={DEFAULT_END_VALUE} onChange={onChangeSpy} />
       );
 
       const calendarWrappers = getAllByRole('grid');
@@ -177,12 +172,6 @@ describe('DatePickerRange', () => {
       expect(onChangeSpy).toHaveBeenCalledWith({
         startValue: new Date(2019, 2, 10),
         endValue: undefined
-      });
-      expect(onValueSettledSpy).toHaveBeenCalledWith({
-        field: 'start',
-        date: new Date(2019, 2, 10),
-        inputValue: 'March 10, 2019',
-        valid: true
       });
       expect(getByTestId('start')).toHaveValue('March 10, 2019');
       expect(getByTestId('end')).toHaveValue('');
@@ -200,6 +189,7 @@ describe('DatePickerRange', () => {
 
       return (
         <Example
+          onValueSettled={jest.fn()}
           {...props}
           startValue={startValue}
           endValue={endValue}
@@ -361,6 +351,7 @@ describe('DatePickerRange', () => {
 
       return (
         <Example
+          onValueSettled={jest.fn()}
           {...props}
           startValue={startValue}
           endValue={endValue}
@@ -632,9 +623,9 @@ describe('DatePickerRange', () => {
       `${String(date.getDate()).padStart(2, '0')}/${String(date.getMonth() + 1).padStart(2, '0')}/${date.getFullYear()}`;
 
     const ControlledExample = ({
-      keepTypedInput,
+      onValueSettled,
       isControlled = true
-    }: Pick<IDatePickerRangeProps, 'keepTypedInput'> & { isControlled?: boolean }) => {
+    }: Pick<IDatePickerRangeProps, 'onValueSettled'> & { isControlled?: boolean }) => {
       const [range, setRange] = useState<{ startValue?: Date; endValue?: Date }>({});
 
       return (
@@ -642,7 +633,7 @@ describe('DatePickerRange', () => {
           <Example
             {...(isControlled ? range : {})}
             formatDate={formatDayMonthYear}
-            keepTypedInput={keepTypedInput}
+            onValueSettled={onValueSettled}
             onChange={values => {
               onChangeSpy(values);
               setRange(values);
@@ -661,11 +652,14 @@ describe('DatePickerRange', () => {
       );
     };
 
-    it.each([true, false])(
-      'keeps calendar-picked dates as picked when focus leaves their fields, with keepTypedInput=%s',
-      async keepTypedInput => {
+    it.each([
+      ['with', jest.fn()],
+      ['without', undefined]
+    ])(
+      'keeps calendar-picked dates as picked when focus leaves their fields, %s an onValueSettled handler',
+      async (_, onValueSettled) => {
         const { getAllByRole, getByTestId } = render(
-          <ControlledExample keepTypedInput={keepTypedInput} />
+          <ControlledExample onValueSettled={onValueSettled} />
         );
 
         await user.click(getByTestId('start'));
@@ -685,11 +679,14 @@ describe('DatePickerRange', () => {
       }
     );
 
-    it.each([true, false])(
-      "keeps a calendar-picked start date as picked when the parent doesn't pass it back as startValue, with keepTypedInput=%s",
-      async keepTypedInput => {
+    it.each([
+      ['with', jest.fn()],
+      ['without', undefined]
+    ])(
+      "keeps a calendar-picked start date as picked when the parent doesn't pass it back as startValue, %s an onValueSettled handler",
+      async (_, onValueSettled) => {
         const { getAllByRole, getByTestId } = render(
-          <ControlledExample keepTypedInput={keepTypedInput} isControlled={false} />
+          <ControlledExample onValueSettled={onValueSettled} isControlled={false} />
         );
 
         await user.click(getByTestId('start'));
@@ -1941,11 +1938,10 @@ describe('DatePickerRange', () => {
     });
   });
 
-  describe('keepTypedInput', () => {
+  describe('typed text when a field settles', () => {
     const ControlledExample = ({
-      keepTypedInput,
       onValueSettled
-    }: Pick<IDatePickerRangeProps, 'keepTypedInput' | 'onValueSettled'>) => {
+    }: Pick<IDatePickerRangeProps, 'onValueSettled'>) => {
       const [range, setRange] = useState<{ startValue?: Date; endValue?: Date }>({
         startValue: DEFAULT_START_VALUE,
         endValue: DEFAULT_END_VALUE
@@ -1957,7 +1953,6 @@ describe('DatePickerRange', () => {
           endValue={range.endValue}
           onChange={setRange}
           onValueSettled={onValueSettled}
-          keepTypedInput={keepTypedInput}
           minValue={new Date(2019, 0, 1)}
         >
           <DatePickerRange.Start>
@@ -2006,68 +2001,78 @@ describe('DatePickerRange', () => {
           }
         ]
       ] as const)('when settling by %s', (_, settle) => {
-        it('keeps unparseable typed text by default', async () => {
-          const { getByTestId } = render(<ControlledExample />);
-          const input = getByTestId(field);
+        describe('with an onValueSettled handler', () => {
+          const onValueSettled = jest.fn();
 
-          await typeInto(input, 'garbage');
-          await settle();
+          it.each([
+            ['unparseable text', 'garbage'],
+            ['an out-of-range date', '1/1/2018'],
+            ['an out-of-order date', outOfOrder]
+          ])('keeps %s as typed', async (__, text) => {
+            const { getByTestId } = render(<ControlledExample onValueSettled={onValueSettled} />);
+            const input = getByTestId(field);
 
-          expect(input).toHaveValue('garbage');
+            await typeInto(input, text);
+            await settle();
+
+            expect(input).toHaveValue(text);
+          });
+
+          it('keeps a valid typed date in the format it was typed in', async () => {
+            const { getByTestId } = render(<ControlledExample onValueSettled={onValueSettled} />);
+            const input = getByTestId(field);
+
+            await typeInto(input, typed);
+            await settle();
+
+            expect(input).toHaveValue(typed);
+          });
+
+          it('keeps an emptied field empty', async () => {
+            const { getByTestId } = render(<ControlledExample onValueSettled={onValueSettled} />);
+            const input = getByTestId(field);
+
+            await user.clear(input);
+            await settle();
+
+            expect(input).toHaveValue('');
+          });
         });
 
-        it.each([
-          ['unparseable text', 'garbage'],
-          ['an out-of-range date', '1/1/2018'],
-          ['an out-of-order date', outOfOrder]
-        ])('reverts %s to the committed value when false', async (__, text) => {
-          const { getByTestId } = render(<ControlledExample keepTypedInput={false} />);
-          const input = getByTestId(field);
+        describe('without an onValueSettled handler, as in earlier versions', () => {
+          it.each([
+            ['unparseable text', 'garbage'],
+            ['an out-of-range date', '1/1/2018'],
+            ['an out-of-order date', outOfOrder]
+          ])('reverts %s to the committed value', async (__, text) => {
+            const { getByTestId } = render(<ControlledExample />);
+            const input = getByTestId(field);
 
-          await typeInto(input, text);
-          await settle();
+            await typeInto(input, text);
+            await settle();
 
-          expect(input).toHaveValue(committed);
-        });
+            expect(input).toHaveValue(committed);
+          });
 
-        it('still reports what was typed through onValueSettled, before reverting, when false', async () => {
-          const onValueSettledSpy = jest.fn();
-          const { getByTestId } = render(
-            <ControlledExample keepTypedInput={false} onValueSettled={onValueSettledSpy} />
-          );
+          it('restores the committed value in an emptied field', async () => {
+            const { getByTestId } = render(<ControlledExample />);
+            const input = getByTestId(field);
 
-          await typeInto(getByTestId(field), 'garbage');
-          onValueSettledSpy.mockClear();
-          await settle();
+            await user.clear(input);
+            await settle();
 
-          expect(onValueSettledSpy).toHaveBeenCalledWith(
-            expect.objectContaining({
-              field,
-              inputValue: 'garbage',
-              valid: false,
-              reason: 'malformed'
-            })
-          );
-        });
+            expect(input).toHaveValue(committed);
+          });
 
-        it('restores the committed value in an emptied field when false, as in earlier versions', async () => {
-          const { getByTestId } = render(<ControlledExample keepTypedInput={false} />);
-          const input = getByTestId(field);
+          it('reformats a valid typed date to the committed value', async () => {
+            const { getByTestId } = render(<ControlledExample />);
+            const input = getByTestId(field);
 
-          await user.clear(input);
-          await settle();
+            await typeInto(input, typed);
+            await settle();
 
-          expect(input).toHaveValue(committed);
-        });
-
-        it('reformats a valid typed date to the committed value when false, as in earlier versions', async () => {
-          const { getByTestId } = render(<ControlledExample keepTypedInput={false} />);
-          const input = getByTestId(field);
-
-          await typeInto(input, typed);
-          await settle();
-
-          expect(input).toHaveValue(reformatted);
+            expect(input).toHaveValue(reformatted);
+          });
         });
       });
     });
@@ -2088,6 +2093,7 @@ describe('DatePickerRange', () => {
             startValue={range.startValue}
             endValue={range.endValue}
             onChange={setRange}
+            onValueSettled={jest.fn()}
             customParseDate={customParseDate}
           >
             <DatePickerRange.Start>
@@ -2205,15 +2211,18 @@ describe('DatePickerRange', () => {
             await user.keyboard('{Enter}');
           }
         ]
-      ])('commits undefined once a keyboard-emptied field settles by %s', async (_, settle) => {
-        const { getByTestId } = render(<ClearingExample />);
+      ])(
+        'commits undefined once a keyboard-emptied field settles by %s, with an onValueSettled handler',
+        async (_, settle) => {
+          const { getByTestId } = render(<ClearingExample onValueSettled={jest.fn()} />);
 
-        await user.clear(getByTestId(field));
-        await settle();
+          await user.clear(getByTestId(field));
+          await settle();
 
-        expect(onChangeSpy).toHaveBeenCalledTimes(1);
-        expect(onChangeSpy).toHaveBeenCalledWith(expected);
-      });
+          expect(onChangeSpy).toHaveBeenCalledTimes(1);
+          expect(onChangeSpy).toHaveBeenCalledWith(expected);
+        }
+      );
 
       it('reports the clear through onValueSettled only once, even after leaving the field', async () => {
         const onValueSettledSpy = jest.fn();
@@ -2231,8 +2240,8 @@ describe('DatePickerRange', () => {
         });
       });
 
-      it('does not commit undefined when keepTypedInput is false, restoring the committed value instead', async () => {
-        const { getByTestId } = render(<ClearingExample keepTypedInput={false} />);
+      it('does not commit undefined without an onValueSettled handler, restoring the committed value instead', async () => {
+        const { getByTestId } = render(<ClearingExample />);
 
         await user.clear(getByTestId(field));
         await user.tab();

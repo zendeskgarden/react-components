@@ -73,7 +73,11 @@ export interface IDatePickerProps extends Omit<HTMLAttributes<HTMLDivElement>, '
    * Called when the input value settles - when focus leaves the field, whether or not it
    * was edited; on Enter or Escape while the calendar is open; as soon as the input is
    * emptied; or when a date is selected from the calendar - reporting whether the current
-   * value is valid
+   * value is valid. With a handler, the field keeps what was typed when it settles (invalid
+   * text, an emptied field, or a valid date in the format it was typed in) so you can explain
+   * an error, e.g. in a `Field.Message`. Without one, the field shows the committed value, as
+   * in earlier versions: invalid text reverts, an emptied field is restored, and a valid date
+   * is reformatted.
    *
    * @param {Object} result The settled value
    * @param {Date} [result.date] The parsed or selected date, if valid
@@ -120,15 +124,6 @@ export interface IDatePickerProps extends Omit<HTMLAttributes<HTMLDivElement>, '
    * default becomes `true` in v10, so set it explicitly to keep the current rendering.
    **/
   hasTrigger?: boolean;
-  /**
-   * Keeps what the user typed when a field settles (see `onValueSettled`) - invalid text,
-   * an emptied field, or a valid date in the format it was typed in - rather than silently
-   * replacing it. Pair it with `onValueSettled` to show why typed text is invalid, e.g. in a
-   * `Field.Message`. Set to `false` to show the committed value after a field settles instead,
-   * as in earlier versions: invalid text reverts, an emptied field is restored, and a valid date
-   * is reformatted.
-   **/
-  keepTypedInput?: boolean;
   /** Provides a customized/translated label for the calendar trigger button - or, with `hasTrigger={false}`, for the calendar dialog itself **/
   toggleCalendarLabel?: string;
   /** Provides a customized/translated label for the previous month button, optionally as a function of the target date and its formatted "month year" **/
@@ -155,7 +150,6 @@ export interface IDatePickerRangeProps extends Pick<
   | 'maxValue'
   | 'formatDate'
   | 'isCompact'
-  | 'keepTypedInput'
   | 'previousMonthLabel'
   | 'nextMonthLabel'
   | 'previousYearLabel'
@@ -191,7 +185,12 @@ export interface IDatePickerRangeProps extends Pick<
   /**
    * Called when either input's value settles - when focus leaves the field, whether or not
    * it was edited; on Enter; as soon as the input is emptied; or when a date is selected
-   * from the calendar - reporting which field settled and whether its current value is valid
+   * from the calendar - reporting which field settled and whether its current value is valid.
+   * With a handler, a field keeps what was typed when it settles (invalid or out-of-order
+   * text, an emptied field, or a valid date in the format it was typed in) so you can explain
+   * an error, e.g. in a `Field.Message`. Without one, a field shows its committed value, as in
+   * earlier versions: invalid text reverts, an emptied field is restored, and a valid date is
+   * reformatted.
    *
    * @param {Object} result The settled value
    * @param {'start'|'end'} result.field Which input settled
@@ -222,7 +221,7 @@ export interface IUseDatePickerProps {
   required?: boolean;
   /** Whether a trigger button (and its group) is rendered alongside the input - otherwise the input is the whole widget. Defaults to `false`. **/
   hasTrigger?: boolean;
-  /** Whether the input keeps what was typed when it settles, rather than showing the committed value. Defaults to `true`. **/
+  /** Whether the input keeps what was typed when it settles, rather than showing the committed value. `DatePicker` sets it to `onValueSettled !== undefined`. Defaults to `true`. **/
   keepTypedInput?: boolean;
   /** Mirrors the input's native `disabled` - the calendar can't be opened while set. **/
   disabled?: boolean;
@@ -290,7 +289,7 @@ export interface IUseDatePickerRangeProps {
   rtl?: boolean;
   formatDate?: (date: Date) => string;
   customParseDate?: (inputValue?: string) => Date;
-  /** Whether a field keeps what was typed when it settles, rather than showing that field's committed value. Defaults to `true`. **/
+  /** Whether a field keeps what was typed when it settles, rather than showing that field's committed value. `DatePickerRange` sets it to `onValueSettled !== undefined`. Defaults to `true`. **/
   keepTypedInput?: boolean;
   onChange?: (values: { startValue?: Date; endValue?: Date }) => void;
   onValueSettled?: (result: IDatePickerRangeValueSettledResult) => void;

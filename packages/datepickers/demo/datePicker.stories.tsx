@@ -46,14 +46,12 @@ export const Example: StoryObj<typeof DatePickerStory> = {
     dateStyle: DATE_STYLE_OPTIONS[1],
     isAnimated: true,
     hasTrigger: false,
-    keepTypedInput: true,
     message: 'Message'
   },
   argTypes: {
     appendToNode: { control: false },
     value: { control: 'date' },
     hasTrigger: { control: 'boolean' },
-    keepTypedInput: { control: 'boolean' },
     minValue: { control: 'date' },
     maxValue: { control: 'date' },
     dateStyle: {
@@ -123,7 +121,6 @@ export const MediaInputExample: StoryObj<typeof DatePickerMediaInputStory> = {
   args: {
     dateStyle: DATE_STYLE_OPTIONS[1],
     isAnimated: true,
-    keepTypedInput: true,
     message: 'Message'
   },
   argTypes: {

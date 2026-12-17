@@ -422,14 +422,9 @@ describe('DatePicker', () => {
     });
 
     describe('when the already-selected day is picked after an invalid entry', () => {
-      const pickSelectedDayAfterInvalidEntry = async (keepTypedInput?: boolean) => {
+      const pickSelectedDayAfterInvalidEntry = async () => {
         const result = render(
-          <Example
-            value={DEFAULT_DATE}
-            keepTypedInput={keepTypedInput}
-            onChange={onChangeSpy}
-            onValueSettled={onValueSettledSpy}
-          />
+          <Example value={DEFAULT_DATE} onChange={onChangeSpy} onValueSettled={onValueSettledSpy} />
         );
         const input = result.getByTestId('input');
 
@@ -442,19 +437,16 @@ describe('DatePicker', () => {
         return result;
       };
 
-      it.each([true, false])(
-        'reports the selection as valid without calling onChange, with keepTypedInput=%s',
-        async keepTypedInput => {
-          await pickSelectedDayAfterInvalidEntry(keepTypedInput);
+      it('reports the selection as valid without calling onChange', async () => {
+        await pickSelectedDayAfterInvalidEntry();
 
-          expect(onValueSettledSpy).toHaveBeenLastCalledWith({
-            date: DEFAULT_DATE,
-            inputValue: 'February 5, 2019',
-            valid: true
-          });
-          expect(onChangeSpy).not.toHaveBeenCalled();
-        }
-      );
+        expect(onValueSettledSpy).toHaveBeenLastCalledWith({
+          date: DEFAULT_DATE,
+          inputValue: 'February 5, 2019',
+          valid: true
+        });
+        expect(onChangeSpy).not.toHaveBeenCalled();
+      });
 
       it('shows the day as selected when the calendar reopens', async () => {
         const { getByRole, container } = await pickSelectedDayAfterInvalidEntry();
@@ -920,10 +912,12 @@ describe('DatePicker', () => {
     const formatDayMonthYear = (date: Date) =>
       `${String(date.getDate()).padStart(2, '0')}/${String(date.getMonth() + 1).padStart(2, '0')}/${date.getFullYear()}`;
 
-    it.each([true, false])(
-      'keeps a calendar-picked date as picked when focus leaves the field, with keepTypedInput=%s',
-      async keepTypedInput => {
-        const onValueSettledSpy = jest.fn();
+    it.each([
+      ['with', jest.fn()],
+      ['without', undefined]
+    ])(
+      'keeps a calendar-picked date as picked when focus leaves the field, %s an onValueSettled handler',
+      async (_, onValueSettledSpy) => {
         const ControlledExample = () => {
           const [value, setValue] = useState<Date | undefined>();
 
@@ -931,7 +925,6 @@ describe('DatePicker', () => {
             <Example
               value={value}
               formatDate={formatDayMonthYear}
-              keepTypedInput={keepTypedInput}
               onChange={setValue}
               onValueSettled={onValueSettledSpy}
             />
@@ -945,19 +938,18 @@ describe('DatePicker', () => {
         );
         await user.click(getByTestId('outside'));
 
-        expect(onValueSettledSpy).toHaveBeenLastCalledWith(
-          expect.objectContaining({ date: new Date(2019, 1, 1), valid: true })
-        );
+        if (onValueSettledSpy) {
+          expect(onValueSettledSpy).toHaveBeenLastCalledWith(
+            expect.objectContaining({ date: new Date(2019, 1, 1), valid: true })
+          );
+        }
         expect(getByTestId('input')).toHaveValue('01/02/2019');
       }
     );
   });
 
-  describe('keepTypedInput', () => {
-    const ControlledExample = ({
-      keepTypedInput,
-      onValueSettled
-    }: Pick<IDatePickerProps, 'keepTypedInput' | 'onValueSettled'>) => {
+  describe('typed text when the field settles', () => {
+    const ControlledExample = ({ onValueSettled }: Pick<IDatePickerProps, 'onValueSettled'>) => {
       const [value, setValue] = useState<Date | undefined>(DEFAULT_DATE);
 
       return (
@@ -967,7 +959,6 @@ describe('DatePicker', () => {
             value={value}
             onChange={setValue}
             onValueSettled={onValueSettled}
-            keepTypedInput={keepTypedInput}
             minValue={new Date(2019, 0, 1)}
           >
             <input data-test-id="input" />
@@ -978,23 +969,6 @@ describe('DatePicker', () => {
         </>
       );
     };
-
-    // First in this block: React only logs its unknown-prop warning once per prop name.
-    it('does not pass keepTypedInput on to the DOM', () => {
-      const consoleError = jest.spyOn(console, 'error').mockImplementation(() => undefined);
-      const { getByTestId } = render(<ControlledExample keepTypedInput={false} />);
-
-      fireEvent.keyDown(getByTestId('input'), { key: KEYS.DOWN });
-
-      expect(consoleError).not.toHaveBeenCalledWith(
-        expect.stringContaining('React does not recognize the `%s` prop on a DOM element'),
-        'keepTypedInput',
-        expect.anything(),
-        expect.anything()
-      );
-
-      consoleError.mockRestore();
-    });
 
     const SETTLE_ACTIONS = [
       [
@@ -1024,91 +998,82 @@ describe('DatePicker', () => {
     };
 
     describe.each(SETTLE_ACTIONS)('when settling by %s', (_, settle) => {
-      it('keeps unparseable typed text by default', async () => {
-        const { getByTestId } = render(<ControlledExample />);
-        const input = getByTestId('input');
+      describe('with an onValueSettled handler', () => {
+        const onValueSettled = jest.fn();
 
-        await typeInto(input, 'garbage');
-        await settle(getByTestId);
+        it('keeps unparseable typed text', async () => {
+          const { getByTestId } = render(<ControlledExample onValueSettled={onValueSettled} />);
+          const input = getByTestId('input');
 
-        expect(input).toHaveValue('garbage');
+          await typeInto(input, 'garbage');
+          await settle(getByTestId);
+
+          expect(input).toHaveValue('garbage');
+        });
+
+        it('keeps a valid typed date in the format it was typed in', async () => {
+          const { getByTestId } = render(<ControlledExample onValueSettled={onValueSettled} />);
+          const input = getByTestId('input');
+
+          await typeInto(input, '2/10/2019');
+          await settle(getByTestId);
+
+          expect(input).toHaveValue('2/10/2019');
+        });
+
+        it('keeps an emptied field empty', async () => {
+          const { getByTestId } = render(<ControlledExample onValueSettled={onValueSettled} />);
+          const input = getByTestId('input');
+
+          await user.click(input);
+          await user.clear(input);
+          await settle(getByTestId);
+
+          expect(input).toHaveValue('');
+        });
       });
 
-      it('reverts unparseable typed text to the current value when false', async () => {
-        const { getByTestId } = render(<ControlledExample keepTypedInput={false} />);
-        const input = getByTestId('input');
+      describe('without an onValueSettled handler, as in earlier versions', () => {
+        it('reverts unparseable typed text to the current value', async () => {
+          const { getByTestId } = render(<ControlledExample />);
+          const input = getByTestId('input');
 
-        await typeInto(input, 'garbage');
-        await settle(getByTestId);
+          await typeInto(input, 'garbage');
+          await settle(getByTestId);
 
-        expect(input).toHaveValue('February 5, 2019');
-      });
+          expect(input).toHaveValue('February 5, 2019');
+        });
 
-      it('reverts an out-of-range typed date to the current value when false', async () => {
-        const { getByTestId } = render(<ControlledExample keepTypedInput={false} />);
-        const input = getByTestId('input');
+        it('reverts an out-of-range typed date to the current value', async () => {
+          const { getByTestId } = render(<ControlledExample />);
+          const input = getByTestId('input');
 
-        await typeInto(input, '1/1/2018');
-        await settle(getByTestId);
+          await typeInto(input, '1/1/2018');
+          await settle(getByTestId);
 
-        expect(input).toHaveValue('February 5, 2019');
-      });
+          expect(input).toHaveValue('February 5, 2019');
+        });
 
-      it('keeps a valid typed date in the format it was typed in by default', async () => {
-        const { getByTestId } = render(<ControlledExample />);
-        const input = getByTestId('input');
+        it('reformats a valid typed date to the committed value', async () => {
+          const { getByTestId } = render(<ControlledExample />);
+          const input = getByTestId('input');
 
-        await typeInto(input, '2/10/2019');
-        await settle(getByTestId);
+          await typeInto(input, '2/10/2019');
+          await settle(getByTestId);
 
-        expect(input).toHaveValue('2/10/2019');
-      });
+          expect(input).toHaveValue('February 10, 2019');
+        });
 
-      it('reformats a valid typed date to the committed value when false, as in earlier versions', async () => {
-        const { getByTestId } = render(<ControlledExample keepTypedInput={false} />);
-        const input = getByTestId('input');
+        it('restores the committed value in an emptied field', async () => {
+          const { getByTestId } = render(<ControlledExample />);
+          const input = getByTestId('input');
 
-        await typeInto(input, '2/10/2019');
-        await settle(getByTestId);
+          await user.click(input);
+          await user.clear(input);
+          await settle(getByTestId);
 
-        expect(input).toHaveValue('February 10, 2019');
-      });
-
-      it('still reports what was typed through onValueSettled, before reverting, when false', async () => {
-        const onValueSettledSpy = jest.fn();
-        const { getByTestId } = render(
-          <ControlledExample keepTypedInput={false} onValueSettled={onValueSettledSpy} />
-        );
-
-        await typeInto(getByTestId('input'), 'garbage');
-        onValueSettledSpy.mockClear();
-        await settle(getByTestId);
-
-        expect(onValueSettledSpy).toHaveBeenCalledWith(
-          expect.objectContaining({ inputValue: 'garbage', valid: false, reason: 'malformed' })
-        );
-      });
-
-      it('keeps an emptied field empty by default', async () => {
-        const { getByTestId } = render(<ControlledExample />);
-        const input = getByTestId('input');
-
-        await user.click(input);
-        await user.clear(input);
-        await settle(getByTestId);
-
-        expect(input).toHaveValue('');
-      });
-
-      it('restores the committed value in an emptied field when false, as in earlier versions', async () => {
-        const { getByTestId } = render(<ControlledExample keepTypedInput={false} />);
-        const input = getByTestId('input');
-
-        await user.click(input);
-        await user.clear(input);
-        await settle(getByTestId);
-
-        expect(input).toHaveValue('February 5, 2019');
+          expect(input).toHaveValue('February 5, 2019');
+        });
       });
     });
   });
@@ -1129,12 +1094,12 @@ describe('DatePicker', () => {
     );
 
     it.each([
-      ['by default', undefined],
-      ['when keepTypedInput is false', false]
+      ['with', jest.fn()],
+      ['without', undefined]
     ])(
-      'does not call onChange with undefined when the field is emptied, %s',
-      async (_, keepTypedInput) => {
-        const { getByTestId } = render(<ClearingExample keepTypedInput={keepTypedInput} />);
+      'does not call onChange with undefined when the field is emptied, %s an onValueSettled handler',
+      async (_, onValueSettled) => {
+        const { getByTestId } = render(<ClearingExample onValueSettled={onValueSettled} />);
 
         await user.clear(getByTestId('input'));
         await user.click(getByTestId('outside'));
@@ -1173,8 +1138,8 @@ describe('DatePicker', () => {
       expect(onValueSettledSpy).toHaveBeenCalledTimes(1);
     });
 
-    it('does not restore the committed value mid-edit when keepTypedInput is false, only once the field settles', async () => {
-      const { getByTestId } = render(<ClearingExample keepTypedInput={false} />);
+    it('does not restore the committed value mid-edit without an onValueSettled handler, only once the field settles', async () => {
+      const { getByTestId } = render(<ClearingExample />);
       const input = getByTestId('input');
 
       await user.clear(input);

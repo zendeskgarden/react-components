@@ -754,7 +754,7 @@ describe('Month', () => {
       expect(getAllByRole('gridcell')[9]).toHaveAttribute('aria-selected', 'true');
     });
 
-    it('clears aria-selected on the stale value after a rejected out-of-range blur', async () => {
+    it('clears aria-selected on the stale value after a rejected out-of-range blur, with an onValueSettled handler', async () => {
       const ControlledExample = () => {
         const [value, setValue] = useState<Date | undefined>(DEFAULT_DATE);
 
@@ -762,6 +762,7 @@ describe('Month', () => {
           <Example
             value={value}
             onChange={setValue}
+            onValueSettled={jest.fn()}
             minValue={subDays(DEFAULT_DATE, 2)}
             maxValue={addDays(DEFAULT_DATE, 2)}
           />

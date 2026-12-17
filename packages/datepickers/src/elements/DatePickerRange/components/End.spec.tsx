@@ -552,12 +552,13 @@ describe('DatePickerRange', () => {
       });
     });
 
-    it('calls onChange with endValue undefined once a field cleared by its ClearableInput clear button is left, not on the click itself', async () => {
+    it('calls onChange with endValue undefined once a field cleared by its ClearableInput clear button is left, not on the click itself, with an onValueSettled handler', async () => {
       const { getByRole } = render(
         <DatePickerRange
           startValue={DEFAULT_START_VALUE}
           endValue={DEFAULT_END_VALUE}
           onChange={onChangeSpy}
+          onValueSettled={onValueSettledSpy}
         >
           <DatePickerRange.Start>
             <input data-test-id="start" />
