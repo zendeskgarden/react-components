@@ -42,7 +42,8 @@ const StyledWrapper = styled.div`
   position: relative;
 `;
 
-const StyledFlexContainer = styled.div<{ $isCompact?: boolean }>`
+/* Content provides the stacking context the joined groups need; the layout here is the story's own */
+const StyledFlexContainer = styled(DatePickerRange.Content)<{ $isCompact?: boolean }>`
   display: flex;
   position: relative;
   flex-wrap: wrap;
@@ -90,10 +91,14 @@ export const DatePickerRangeDialogComboboxGroupStory: StoryFn<
         <Fieldset isCompact={isCompact} aria-describedby={hintId}>
           <Fieldset.Legend>Date range</Fieldset.Legend>
           <Field.Hint id={hintId}>Date format: mm/dd/yyyy</Field.Hint>
-          <StyledFlexContainer $isCompact={isCompact} ref={containerRef}>
+          <StyledFlexContainer
+            $isCompact={isCompact}
+            isEdgeToEdge={isSideBySide}
+            ref={containerRef}
+          >
             <StyledField $isCompact={isCompact}>
               <Field.Label hidden>Start date</Field.Label>
-              <DatePickerRange.StartGroup isEdgeToEdge={isSideBySide}>
+              <DatePickerRange.StartGroup>
                 <DatePickerRange.Start>
                   <ClearableInput
                     aria-describedby={hintId}
@@ -107,7 +112,7 @@ export const DatePickerRangeDialogComboboxGroupStory: StoryFn<
             </StyledField>
             <StyledField $isCompact={isCompact}>
               <Field.Label hidden>End date</Field.Label>
-              <DatePickerRange.EndGroup ref={endGroupRef} isEdgeToEdge={isSideBySide}>
+              <DatePickerRange.EndGroup ref={endGroupRef}>
                 <DatePickerRange.End>
                   <ClearableInput
                     aria-describedby={hintId}

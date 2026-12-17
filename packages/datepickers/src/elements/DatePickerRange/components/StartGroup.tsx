@@ -9,15 +9,15 @@ import React, { PropsWithChildren, HTMLAttributes, forwardRef } from 'react';
 import { mergeRefs } from 'react-merge-refs';
 import useDatePickerContext from '../utils/useDatePickerRangeContext';
 import { DatePickerRangeFieldContext } from '../utils/useDatePickerRangeFieldContext';
+import useDatePickerRangeContentContext from '../utils/useDatePickerRangeContentContext';
 import { StyledJoinedGroup } from '../../../styled';
 
-type IStartGroupProps = HTMLAttributes<HTMLDivElement> & {
-  /** Removes the rounded corners on the trailing edge, since StartGroup always abuts the following EndGroup */
-  isEdgeToEdge?: boolean;
-};
+type IStartGroupProps = HTMLAttributes<HTMLDivElement>;
 
 export const StartGroup = forwardRef<HTMLDivElement, PropsWithChildren<IStartGroupProps>>(
-  ({ children, isEdgeToEdge, ...props }, ref) => {
+  ({ children, ...props }, ref) => {
+    /* joined only inside `Content`, which provides the stacking context the join needs */
+    const isEdgeToEdge = useDatePickerRangeContentContext()?.isEdgeToEdge;
     const { isCompact, getStartGroupProps } = useDatePickerContext();
     const { ref: groupRef, ...groupProps } = getStartGroupProps(props);
 
