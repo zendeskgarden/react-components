@@ -106,6 +106,8 @@ import {
   useToast,
   type IButtonProps,
   type IGardenTheme,
+  type IComboboxLabelProps,
+  type IComboboxMessageProps,
   type IComboboxProps,
   type IModalProps,
   type ITooltipProps,
@@ -139,6 +141,8 @@ const svg = (
 
 const buttonProps: IButtonProps = { isPrimary: true, size: 'small' };
 const comboProps: IComboboxProps = { isMultiselectable: false };
+const deprecatedComboboxLabelProps: IComboboxLabelProps = { isRegular: true };
+const deprecatedComboboxMessageProps: IComboboxMessageProps = { validation: 'error' };
 const modalProps: Partial<IModalProps> = { isLarge: true };
 const tooltipProps: Partial<ITooltipProps> = { placement: 'top' };
 const swatches = [[{ label: 'Black', value: '#000000' }]];
@@ -214,8 +218,8 @@ export const App = () => {
       </G.ColorSchemeProvider>
       <G.ColorSwatch name="s" colors={swatches} />
       <G.ColorSwatchDialog name="s" colors={swatches} />
-      <G.ComboboxField>
-        <G.ComboboxField.Label>Label</G.ComboboxField.Label>
+      <G.Field>
+        <G.Field.Label>Label</G.Field.Label>
         <G.Combobox {...comboProps} onChange={change => change.type}>
           <G.Option value="a">
             <G.Option.Meta>m</G.Option.Meta>
@@ -224,6 +228,11 @@ export const App = () => {
             <G.Option value="b" />
           </G.OptGroup>
         </G.Combobox>
+      </G.Field>
+      <G.ComboboxField>
+        <G.ComboboxField.Label {...deprecatedComboboxLabelProps}>Legacy</G.ComboboxField.Label>
+        <G.Combobox aria-label="Legacy" />
+        <G.ComboboxField.Message {...deprecatedComboboxMessageProps}>Msg</G.ComboboxField.Message>
       </G.ComboboxField>
       <G.ComboboxTag option={{ value: 'a' }}>
         <G.ComboboxTag.Avatar>

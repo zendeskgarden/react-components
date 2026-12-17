@@ -10,7 +10,7 @@ import { styled } from 'styled-components';
 
 import {
   Combobox,
-  ComboboxField as Field,
+  Field,
   IGardenTheme,
   Item,
   Menu,
