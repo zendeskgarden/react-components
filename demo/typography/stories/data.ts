@@ -303,8 +303,8 @@ if __name__ == '__main__':
 import React from 'react';
 import {
   Combobox,
-  ComboboxField as Field,
   ComboboxTag as Tag,
+  Field,
   Grid,
   Option
 } from '@zendeskgarden/react-components';

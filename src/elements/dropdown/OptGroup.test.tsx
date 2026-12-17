@@ -10,8 +10,8 @@ import { vi } from 'vitest';
 
 import { render } from '../../test/render';
 import { IOptGroupProps } from '../../types/elements';
+import { Field } from '../form/Field';
 import { Combobox } from './Combobox';
-import { Field } from './Field';
 import { OptGroup } from './OptGroup';
 import { Option } from './Option';
 
