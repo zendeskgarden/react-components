@@ -98,6 +98,21 @@ export const Example: StoryObj<typeof DatePickerStory> = {
   }
 };
 
+export const TriggerExample: StoryObj<typeof DatePickerStory> = {
+  render: args => {
+    const handlers = useValueArgHandlers();
+
+    return <DatePickerStory {...args} {...handlers} />;
+  },
+  name: 'DatePicker with calendar button',
+  args: {
+    ...Example.args,
+    hasTrigger: true
+  },
+  argTypes: Example.argTypes,
+  parameters: Example.parameters
+};
+
 export const MediaInputExample: StoryObj<typeof DatePickerMediaInputStory> = {
   render: args => {
     const handlers = useValueArgHandlers();

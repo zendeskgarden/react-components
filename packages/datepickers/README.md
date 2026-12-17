@@ -95,11 +95,12 @@ or without the button, the input opens the calendar when clicked or on
 
 ### Using a `MediaInput`
 
-Prefer an `Input` or `ClearableInput` with `hasTrigger` to a `MediaInput` with
-its own calendar icon. The button is focusable and named, so keyboard and screen
-reader users can find the calendar and hear whether it's open. The icon is
-decorative and gives them nothing to find. They must already know that
-<kbd>Down Arrow</kbd> opens the calendar from the input.
+A `MediaInput` with its own calendar icon keeps working with `DatePicker`. For
+new work, or when you're revisiting a date picker, prefer an `Input` or
+`ClearableInput` with `hasTrigger`. The button is focusable and named, so
+keyboard and screen reader users can find the calendar and hear whether it's
+open. The icon is decorative and gives them nothing to find. They must already
+know that <kbd>Down Arrow</kbd> opens the calendar from the input.
 
 `DatePicker` only sees the `<input>` inside a `MediaInput`, so it needs some
 help. Keep `hasTrigger={false}` (it'll be required once the default becomes

@@ -14,15 +14,24 @@ import * as Stories from './datePicker.stories';
   <Story of={Stories.Example} />
 </Canvas>
 
-## With a `MediaInput` (not recommended)
+## With a calendar button
 
-Prefer `hasTrigger`'s calendar button, shown above. It's a real button, named "Choose date" and
-reachable with <kbd>Tab</kbd>, so keyboard and screen reader users can find the calendar and hear
-whether it's open. A `MediaInput`'s calendar icon is only decorative. Those users get no control
-for it, and must already know that <kbd>Down Arrow</kbd> opens the calendar from the input.
+Set `hasTrigger` to group an `Input` or `ClearableInput` with a calendar button.
 
-This story shows the `MediaInput` setup for existing implementations that still need it. It relies
-on the default, without `hasTrigger`, so `DatePicker` renders the input exactly as provided.
+<Canvas>
+  <Story of={Stories.TriggerExample} />
+</Canvas>
+
+## With a `MediaInput`
+
+An existing `MediaInput` with its own calendar icon keeps working, because `DatePicker` renders the
+input exactly as provided by default.
+
+For new work, or when you're revisiting a date picker, prefer an `Input` or `ClearableInput` with
+`hasTrigger`. Its calendar button is a real button, named "Choose date" and reachable with
+the <kbd>Tab</kbd> key, so keyboard and screen reader users can find the calendar and hear whether
+it's open. A `MediaInput`'s calendar icon is decorative. Those users get no control for it, and
+must already know that <kbd>Down Arrow</kbd> opens the calendar from the input.
 
 <Canvas>
   <Story of={Stories.MediaInputExample} />
