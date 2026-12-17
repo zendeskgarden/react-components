@@ -109,6 +109,17 @@ const unifiedItemStyles = (props: ThemeProps<DefaultTheme> & IStyledInputGroupPr
 
   const focusBorderColor = hoverBorderColor;
 
+  /*
+   * Exposes, but doesn't apply, a stacking level for a validated group. A group whose
+   * border abuts a sibling's (e.g. react-datepickers' StyledJoinedGroup) reads it so its
+   * colored border sits above the sibling's at rest. A standalone group's z-index is unchanged.
+   */
+  const validationZIndex = $validation
+    ? css`
+        --zd-input-group-validation-z-index: 1;
+      `
+    : undefined;
+
   /* the target edge-to-icon distance for a leading/trailing IconButton, kept independent of the container's own padding-inline below */
   const buttonEdgeTarget = em(theme.space.sm, fontSize);
   const iconButtonInset = (parseFloat(iconButtonSize) - parseFloat(theme.iconSizes.md)) / 2;
@@ -125,6 +136,7 @@ const unifiedItemStyles = (props: ThemeProps<DefaultTheme> & IStyledInputGroupPr
     border-color: ${borderColor};
     background-color: ${backgroundColor};
     cursor: text;
+    ${validationZIndex}
     min-height: ${containerSize};
     font-size: ${fontSize};
     padding-inline: ${theme.space.xxs};
