@@ -1,103 +1,79 @@
 # Garden development
 
 You're here because you want to get into the codebase. That's great. This
-guide will help you dig in. If you haven't already, please see the
-[contribution](/.github/CONTRIBUTING.md) documentation for a project overview
-along with versioning, development, and PR workflows.
+guide covers the repo layout, adding a component, dependencies, and the build.
+If you haven't already, start with the [contributing](/.github/CONTRIBUTING.md)
+guide for setup, editor extensions, and the pull request workflow.
 
-## Package creation
+## Repo layout
 
-One of the best ways to get familiar with Garden's package structure is to
-create your own. Garden makes this simple by providing a `npm run new` command.
-This command will prompt you to enter a name (e.g. `test`). The new package
-will be generated under `/packages` and you can view the results by running
-the `npm start` command.
+Source code is organized by layer, then by component family. Public
+components live in `src/elements/<family>/`, each next to its test file
+(`Button.tsx` and `Button.test.tsx`). Their styles live in internal styled
+components under `src/views/<family>/` (`StyledButton.ts`), described in the
+[views](views.md) guide. Context hooks and contexts shared by a family's
+subcomponents go in `src/hooks/` and `src/context/`; other family hooks and
+helpers go in `src/utils/<family>/`.
 
-Unless you are a member of the core team, it is unlikely that we'll accept
-brand new package PRs. However, a new package provides the simplified sandbox
-for exploring further component development concepts. In the mean time,
-please open an [issue](https://github.com/zendeskgarden/react-components/issues/new)
-to discuss the addition of a new component package.
+Exported prop interfaces and their constants live in `src/types/elements.ts`,
+following the [TypeScript](typescript.md) conventions. The theme, the
+`ThemeProvider`, and utilities such as `getColor` live in `src/theming/`, and
+shared or family helpers in `src/utils/`. `src/test/` holds the `render`
+helper and test themes described in the [testing](testing.md) guide.
+Everything public is exported from `src/index.ts`: components grouped by
+family, followed by all exported interfaces and constants in one alphabetical
+`/* types */` block at the end.
 
-## Package structure
+Storybook docs and stories live in `demo/<family>/`, described in the
+[demo](demo.md) guide, and the Storybook setup in `.storybook/`. Every other
+tool config sits at the repo root, where editors and CLIs look by default.
+Shared tool files (the SVGR options, the Vitest setup file, and global type
+declarations) live in `config/`, and build and release scripts in `scripts/`.
 
-All packages follow this basic structure (.e.g. under `/packages/test`):
+## Adding a component
 
-<!-- markdownlint-disable -->
+There's no generator, so the quickest start is a recent family with a similar
+shape. The steps below add a `Widget` in a new `widget` family.
 
-- `├── demo/` – visual component demos
-- `├── src/` – component source code and spec tests<br>
-  &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;`├── elements/` – high abstraction components that wrap interaction behavior and visual styling<br>
-  &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;`├── styled/` – view-level [styled-components](https://styled-components.com/) that contain theme based CSS<br>
-  &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;`└── index.ts` – public-facing component exports for this package
-- `├── package.json` – configuration for the package published to the registry
-- `├── README.md` – essential package description, install, and usage instructions
+1. Add `IWidgetProps`, and any `as const` arrays its props use, to
+   `src/types/elements.ts`.
+1. Add `'widgets.widget'` to the `componentIds` array in
+   `src/elements/utils.ts`, which builds `COMPONENT_IDS` (keep it sorted
+   alphabetically).
+1. Create the view, `src/views/widget/StyledWidget.ts`, following the
+   [views](views.md) guide.
+1. Create the element, `src/elements/widget/Widget.tsx`, following the element
+   rules in the [API](api.md#element-components) guide and the JSDoc rules in
+   the [documentation](documentation.md) guide.
+1. If subcomponents share state, add a context in `src/context/widget/` and a
+   context hook in `src/hooks/widget/`. Put other family hooks and helpers in
+   `src/utils/widget/`.
+1. Write `src/elements/widget/Widget.test.tsx`, following the
+   [testing](testing.md) guide.
+1. Export the element in its family block in `src/index.ts`, and its public
+   interfaces and constants in the alphabetical `/* types */` block at the
+   end.
+1. Add `demo/widget/widget.mdx` and `widget.stories.tsx`, following the
+   [demo](demo.md) guide.
+1. Run `pnpm lint:ci`, `pnpm test run`, and `pnpm build`. Then check the story
+   in `pnpm start` in light and dark mode, and in both directions.
 
-<!-- markdownlint-enable -->
+## Dependencies
 
-The Garden React codebase is statically type-checked using
-[TypeScript](https://www.typescriptlang.org/). See the [API](api.md)
-documentation for in-depth treatment of Garden's Container-View-Element
-architecture, along with rules that apply to each component type. See Garden's
-[TypeScript](typescript.md) documentation for standard interface and type rules.
+Garden keeps runtime dependencies to a minimum. Before adding one, check
+whether a `@zendeskgarden/container-*` hook or an existing helper in
+`src/utils` already does the job, and make sure the package works for both ESM
+and CommonJS consumers (see [compatibility](compatibility.md)). Add
+dependencies with [`pnpm add`](https://pnpm.io/cli/add): exact versions for
+dev dependencies (`pnpm add --save-exact -D <pkg>`, since pnpm writes `^` by
+default), ranges for runtime dependencies.
+[Renovate](https://renovatebot.com) keeps them up to date.
 
-## Package demos
+## Build
 
-Package demo code is generated via [Storybook](https://storybook.js.org/). Run
-`npm start` to build and serve package documentation in development mode (with
-hot reloading). See [demo documentation](/docs/demo.md) for development
-information.
-
-## Package testing
-
-The Garden `react-components` repo is strongly tested – holding steady at
-~95% [coverage](https://coveralls.io/github/zendeskgarden/react-components).
-DOM testing is implemented using [React Testing
-Library](https://testing-library.com/react) while [Jest](https://jestjs.io/)
-is the underlying API (`describe` - `it` - `expect`) and test runner.
-
-All exported elements must be tested, but should be limited to the surface
-area exposed by the component (in other words, don't re-test imported
-`react-containers`). All styled views may also benefit from testing –
-asserting that various options affect one or two notable CSS values in
-question.
-
-In cases where DOM structure or state would be unwieldy to determine,
-`data-test-*` attributes can be added in complex components to aid with
-testing. These attributes will be removed from published components during
-the build process.
-
-### Linting and formatting
-
-All JS/TS, CSS, and Markdown files are linted using eslint, stylelint, and
-markdownlint respectively. Additionally, prettier is used to format all
-JS/TS, and package.json files.
-
-## Package dependencies
-
-Garden attempts to keep package dependencies to a minimum. Typical package
-dependencies include:
-
-- Dependencies
-  - `polished`
-- Peer dependencies
-  - `@zendeskgarden/react-theming`
-  - `react`
-  - `react-dom`
-  - `styled-components`
-
-When additional dependencies are required, they can be installed with the
-[`lerna add`](https://github.com/lerna/lerna/tree/main/commands/add#readme).
-The [Renovate](https://renovatebot.com) bot will keep these dependencies
-up-to-date over time.
-
-## Package build
-
-Garden packages are built using [Rollup](https://rollupjs.org/). Package distribution files include:
-
-- CommonJS bundle (the package [`main`](https://docs.npmjs.com/files/package.json#main) entry)
-- ES module bundle (the package `module` entry)
-- type definitions
-
-Run a full repo build using `npm run build` or a package-scoped build with
-`npm run build -- --scope @zendeskgarden/react-[package]`.
+`pnpm build` builds the package with [tsdown](https://tsdown.dev/), using
+`tsdown.config.ts`, then checks the output. `dist/` contains unbundled
+ES modules (one file per module, re-exported by `index.js`), a single CommonJS
+bundle (`index.cjs`), and type definitions for each. The build replaces
+`PACKAGE_VERSION` with the package version and drops `data-test-*` attributes
+from production code.

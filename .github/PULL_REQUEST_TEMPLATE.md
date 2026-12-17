@@ -23,10 +23,11 @@
      strikethrough any item text that does not apply to this PR. -->
 
 - [ ] :ok_hand: design updates will be Garden Designer approved (add the designer as a reviewer)
-- [ ] :globe_with_meridians: demo is up-to-date (`npm start`)
+- [ ] :globe_with_meridians: demo is up-to-date (`pnpm start`)
 - [ ] :arrow_left: renders as expected with reversed (RTL) direction
 - [ ] :black_circle: renders as expected in dark mode
-- [ ] :metal: renders as expected with Bedrock CSS (`?bedrock`)
-- [ ] :guardsman: includes new unit tests. Maintain existing coverage (always >= 96%)
-- [ ] :wheelchair: tested for WCAG 2.1 AA accessibility compliance
-- [ ] :memo: tested in Chrome, Firefox, Safari, and Edge
+- [ ] :metal: renders as expected with Bedrock CSS (Bedrock toolbar toggle)
+- [ ] :guardsman: includes new unit tests and doesn't lower coverage
+- [ ] :white_check_mark: `pnpm lint:ci` and `pnpm test run` pass locally
+- [ ] :wheelchair: tested for WCAG 2.2 AA accessibility compliance, with no new Storybook a11y addon violations
+- [ ] :memo: tested in the latest two versions of Chrome, Firefox, Safari, and Edge
