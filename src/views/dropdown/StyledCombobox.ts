@@ -9,9 +9,9 @@ import { styled, css } from 'styled-components';
 
 import { componentStyles } from '../../theming/utils/componentStyles';
 import type { WithTheme } from '../../types/views';
-import { StyledHint } from './StyledHint';
-import { StyledLabel } from './StyledLabel';
-import { StyledMessage } from './StyledMessage';
+import { StyledHint } from '../form/StyledHint';
+import { StyledLabel } from '../form/StyledLabel';
+import { StyledMessage } from '../form/StyledMessage';
 
 interface IStyledComboboxProps {
   $isCompact?: boolean;
@@ -34,7 +34,13 @@ const sizeStyles = (props: WithTheme<IStyledComboboxProps>) => {
   `;
 };
 
+/*
+ * 1. Prevent grid or other container alignment from impacting Combobox value
+ *    and placeholder alignment.
+ */
 export const StyledCombobox = styled.div<WithTheme<IStyledComboboxProps>>`
+  direction: ${props => (props.theme.rtl ? 'rtl' : 'ltr')};
+  text-align: start; /* [1] */
   ${sizeStyles};
 
   ${componentStyles};

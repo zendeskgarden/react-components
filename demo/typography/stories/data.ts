@@ -301,7 +301,7 @@ if __name__ == '__main__':
  */
 
 import React from 'react';
-import { Combobox, ComboboxField as Field, Grid, Tag } from '@zendeskgarden/react-components';
+import { Combobox, Field, Grid, Tag } from '@zendeskgarden/react-components';
 import { ReactComponent as AvatarIcon } from '@zendeskgarden/svg-icons/src/16/user-solo-stroke.svg';
 
 const OPTIONS = [

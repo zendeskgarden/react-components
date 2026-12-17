@@ -6,6 +6,7 @@
  */
 
 import type { IUseAccordionReturnValue } from '@zendeskgarden/container-accordion';
+import type { IUseComboboxReturnValue } from '@zendeskgarden/container-combobox';
 import type { IUseFieldReturnValue } from '@zendeskgarden/container-field';
 import type { IUseModalReturnValue } from '@zendeskgarden/container-modal';
 import type { IUseTabsReturnValue } from '@zendeskgarden/container-tabs';
@@ -114,8 +115,18 @@ export interface IDropzoneContext {
 //#endregion
 
 //#region form
+export interface IComboboxFieldGetters {
+  getLabelProps: IUseComboboxReturnValue['getLabelProps'];
+  getHintProps: IUseComboboxReturnValue['getHintProps'];
+  getMessageProps: IUseComboboxReturnValue['getMessageProps'];
+}
+
 export interface IFieldContext extends IUseFieldReturnValue {
+  idPrefix: string;
+  /** The `id` passed to `Field`, if any */
+  fieldId?: string;
   getMessageProps: (messageProps: any) => any;
+  setComboboxGetters: (getters?: IComboboxFieldGetters) => void;
   isLabelActive: boolean;
   isLabelHovered: boolean;
   setIsLabelHovered: (isLabelHovered: boolean) => void;

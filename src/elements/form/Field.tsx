@@ -6,9 +6,11 @@
  */
 
 import { useField } from '@zendeskgarden/container-field';
+import { useId } from '@zendeskgarden/container-utilities';
 import { useState, HTMLAttributes, useMemo, forwardRef } from 'react';
 
 import { FieldProvider } from '../../context/form/FieldContext';
+import type { IComboboxFieldGetters } from '../../types/context';
 import { StyledField } from '../../views/form/StyledField';
 import { COMPONENT_IDS } from '../utils';
 import { Hint } from './Hint';
@@ -22,16 +24,27 @@ export const FieldComponent = forwardRef<HTMLDivElement, HTMLAttributes<HTMLDivE
     const [hasLabel, setHasLabel] = useState(false);
     const [isLabelActive, setIsLabelActive] = useState(false);
     const [isLabelHovered, setIsLabelHovered] = useState(false);
-    const { getInputProps, getMessageProps, ...propGetters } = useField({
-      idPrefix: props.id,
+    const [comboboxGetters, setComboboxGetters] = useState<IComboboxFieldGetters>();
+    const idPrefix = useId(props.id);
+    const {
+      getLabelProps: baseGetLabelProps,
+      getHintProps: baseGetHintProps,
+      getInputProps,
+      getMessageProps: baseGetMessageProps
+    } = useField({
+      idPrefix,
       hasHint,
       hasMessage
     });
     const fieldProps = useMemo(
       () => ({
-        ...propGetters,
+        getLabelProps: comboboxGetters?.getLabelProps ?? baseGetLabelProps,
+        getHintProps: comboboxGetters?.getHintProps ?? baseGetHintProps,
         getInputProps,
-        getMessageProps,
+        getMessageProps: comboboxGetters?.getMessageProps ?? baseGetMessageProps,
+        idPrefix,
+        fieldId: props.id,
+        setComboboxGetters,
         isLabelActive,
         setIsLabelActive,
         isLabelHovered,
@@ -44,9 +57,13 @@ export const FieldComponent = forwardRef<HTMLDivElement, HTMLAttributes<HTMLDivE
         setHasLabel
       }),
       [
-        propGetters,
+        baseGetLabelProps,
+        baseGetHintProps,
         getInputProps,
-        getMessageProps,
+        baseGetMessageProps,
+        comboboxGetters,
+        idPrefix,
+        props.id,
         isLabelActive,
         isLabelHovered,
         hasHint,

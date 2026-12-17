@@ -9,7 +9,7 @@ import { useEffect, useState } from 'react';
 
 import {
   Combobox,
-  ComboboxField as Field,
+  Field,
   Grid,
   IComboboxProps,
   IMenuProps,

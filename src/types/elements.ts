@@ -508,6 +508,16 @@ export type DropdownGardenPlacement = (typeof DROPDOWN_PLACEMENT)[number];
 export interface IComboboxProps extends HTMLAttributes<HTMLDivElement> {
   /** Sets the currently active option index in a controlled combobox */
   activeIndex?: number;
+  /**
+   * Names the combobox when there's no `Field.Label`. Applied to the focusable
+   * element (the input, or the trigger when `isEditable` is `false`).
+   */
+  'aria-label'?: HTMLAttributes<HTMLDivElement>['aria-label'];
+  /**
+   * References the element that names the combobox when there's no `Field.Label`.
+   * Applied to the focusable element (the input, or the trigger when `isEditable` is `false`).
+   */
+  'aria-labelledby'?: HTMLAttributes<HTMLDivElement>['aria-labelledby'];
   /** Sets the default active option index in an uncontrolled combobox */
   defaultActiveIndex?: number;
   /** Determines default listbox expansion in an uncontrolled combobox */
@@ -589,12 +599,8 @@ export interface IComboboxProps extends HTMLAttributes<HTMLDivElement> {
   /** Applies validation state styling */
   validation?: ComboboxValidation;
 }
-export interface IComboboxLabelProps extends LabelHTMLAttributes<HTMLLabelElement> {
-  /** Applies regular (non-bold) font weight */
-  isRegular?: boolean;
-  /** Hides the label visually without hiding it from screen readers */
-  hidden?: LabelHTMLAttributes<HTMLLabelElement>['hidden'];
-}
+/** @deprecated Use `ILabelProps` instead. */
+export type IComboboxLabelProps = ILabelProps;
 export interface IListboxProps extends HTMLAttributes<HTMLUListElement> {
   /** Appends the lisbox to the element provided */
   appendToNode?: Element | DocumentFragment;
@@ -611,12 +617,8 @@ export interface IListboxProps extends HTMLAttributes<HTMLUListElement> {
   /** Sets the `z-index` of the listbox */
   zIndex?: IComboboxProps['listboxZIndex'];
 }
-export interface IComboboxMessageProps extends HTMLAttributes<HTMLDivElement> {
-  /** Applies validation state styling */
-  validation?: ComboboxValidation;
-  /** Defines the `aria-label` for the validation icon */
-  validationLabel?: string;
-}
+/** @deprecated Use `IMessageProps` instead. */
+export type IComboboxMessageProps = IMessageProps;
 export interface IOptionProps extends Omit<LiHTMLAttributes<HTMLLIElement>, 'value'> {
   /** Indicates that one or more sub-options are selected (only valid for `type="next"`) */
   hasSelection?: boolean;

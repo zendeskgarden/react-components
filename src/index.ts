@@ -5,6 +5,8 @@
  * found at http://www.apache.org/licenses/LICENSE-2.0.
  */
 
+import { Field } from './elements/form/Field';
+
 /* accordion */
 export { Accordion } from './elements/accordion/Accordion';
 export { Stepper } from './elements/accordion/Stepper';
@@ -43,13 +45,20 @@ export { Dropzone } from './elements/draggable/Dropzone';
 
 /* dropdown */
 export { Combobox } from './elements/dropdown/Combobox';
-export { Field as ComboboxField } from './elements/dropdown/Field';
+/*
+ * Declared here rather than re-exported: the website's public-name parser reads
+ * only `export { … } from` lines, so the alias is not documented as a second
+ * public name.
+ */
+/** @deprecated Use `Field` instead. */
+export const ComboboxField = Field;
 export { Menu } from './elements/dropdown/Menu';
 
 /* form */
 export { Checkbox } from './elements/form/Checkbox';
 export { ClearableInput } from './elements/form/ClearableInput';
 export { FauxInput } from './elements/form/FauxInput';
+// eslint-disable-next-line no-duplicate-imports -- also imported for the `ComboboxField` alias
 export { Field } from './elements/form/Field';
 export { Fieldset } from './elements/form/Fieldset';
 export { File } from './elements/form/File';
