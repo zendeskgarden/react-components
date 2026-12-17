@@ -115,10 +115,9 @@ export interface IDatePickerProps extends Omit<HTMLAttributes<HTMLDivElement>, '
   /** Sets the `z-index` of the calendar **/
   zIndex?: number;
   /**
-   * Renders the calendar trigger button, grouped with the input. Otherwise the
-   * input renders exactly as provided, with neither the button nor the group
-   * around it - e.g. for a `MediaInput` that brings its own calendar icon. The
-   * calendar still opens from the input itself (click, or Down/Alt+Down).
+   * Renders a calendar button grouped with the input. Use with `Input`/`ClearableInput`,
+   * not with `MediaInput`, `isBare`, or a native `<input>`. Defaults to `false`; the
+   * default becomes `true` in v10, so set it explicitly to keep the current rendering.
    **/
   hasTrigger?: boolean;
   /**

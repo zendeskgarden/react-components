@@ -88,7 +88,12 @@ import { Grid } from '@zendeskgarden/react-grid';
 
 The input renders exactly as provided by default, without the button or its
 group, and still opens the calendar when clicked or on <kbd>Down Arrow</kbd>.
-Leave `hasTrigger` off for an input that provides its own styling.
+Use `hasTrigger` with an `Input` or `ClearableInput`. Leave it off with a
+`MediaInput`, an `isBare` input, or a native `<input>`.
+
+`hasTrigger` defaults to `false`, and the default becomes `true` in v10. Set it
+explicitly, as `hasTrigger` or `hasTrigger={false}`, so the rendering doesn't
+change when you upgrade.
 
 ### Using a `MediaInput`
 
