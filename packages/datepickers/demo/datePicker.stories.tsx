@@ -45,7 +45,7 @@ export const Example: StoryObj<typeof DatePickerStory> = {
   args: {
     dateStyle: DATE_STYLE_OPTIONS[1],
     isAnimated: true,
-    hasTrigger: true,
+    hasTrigger: false,
     keepTypedInput: true,
     message: 'Message'
   },

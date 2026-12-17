@@ -60,10 +60,11 @@ the enclosing `Fieldset` and reference its `id` from each input's
 
 ### Sizing
 
-With `hasTrigger`, `<DatePicker>` groups its input with a calendar button, and
-that group fills the width of its container. Width styles on the input itself
-don't size the date picker, so size it through its layout container instead,
-e.g. a `Grid` column:
+By default, `<DatePicker>` renders the input as provided, and width styles on it
+apply as before. With `hasTrigger`, the input and the calendar button share a
+group that fills the width of its container, and width styles on the input no
+longer size the date picker. Size it through its layout container instead, e.g. a
+`Grid` column:
 
 ```jsx
 import { Grid } from '@zendeskgarden/react-grid';
@@ -86,25 +87,23 @@ import { Grid } from '@zendeskgarden/react-grid';
 </Grid>;
 ```
 
-The input renders exactly as provided by default, without the button or its
-group, and still opens the calendar when clicked or on <kbd>Down Arrow</kbd>.
-Use `hasTrigger` with an `Input` or `ClearableInput`. Leave it off with a
-`MediaInput`, an `isBare` input, or a native `<input>`.
-
-`hasTrigger` defaults to `false`, and the default becomes `true` in v10. Set it
-explicitly, as `hasTrigger` or `hasTrigger={false}`, so the rendering doesn't
-change when you upgrade.
+To group the input with a calendar button, set `hasTrigger`. Use it with `Input`
+or `ClearableInput`, not with `MediaInput`, `isBare` or a native `<input>`. With
+or without the button, the input opens the calendar when clicked or on
+<kbd>Down Arrow</kbd>. `hasTrigger` defaults to `false`; the default becomes
+`true` in v10, so set it explicitly to keep the current rendering.
 
 ### Using a `MediaInput`
 
-Prefer `hasTrigger`'s calendar button to a `MediaInput` with its own calendar
-icon. The button is focusable and named, so keyboard and screen reader users can
-find the calendar and hear whether it's open. The icon is decorative and gives
-them nothing to find. They must already know that <kbd>Down Arrow</kbd> opens
-the calendar from the input.
+Prefer an `Input` or `ClearableInput` with `hasTrigger` to a `MediaInput` with
+its own calendar icon. The button is focusable and named, so keyboard and screen
+reader users can find the calendar and hear whether it's open. The icon is
+decorative and gives them nothing to find. They must already know that
+<kbd>Down Arrow</kbd> opens the calendar from the input.
 
-If you do use a `MediaInput`, `DatePicker` only sees the `<input>` inside it, so
-it needs some help:
+`DatePicker` only sees the `<input>` inside a `MediaInput`, so it needs some
+help. Keep `hasTrigger={false}` (it'll be required once the default becomes
+`true` in v10), and add:
 
 - `refKey="wrapperRef"` positions the calendar against the `MediaInput`'s
   outer box rather than the `<input>` inside it.
@@ -120,7 +119,7 @@ const inputRef = useRef();
 
 <Field>
   <Field.Label>Date</Field.Label>
-  <DatePicker value={value} onChange={setValue} refKey="wrapperRef">
+  <DatePicker value={value} onChange={setValue} hasTrigger={false} refKey="wrapperRef">
     <MediaInput
       ref={inputRef}
       end={<CalendarIcon />}
@@ -140,3 +139,14 @@ const inputRef = useRef();
   </DatePicker>
 </Field>;
 ```
+
+Don't put a `MediaInput` inside a `DatePickerRange.StartGroup` or `EndGroup`,
+where it renders as a box inside a box.
+
+### Calendar buttons in a `DatePickerRange`
+
+`DatePickerRange` renders no calendar button by default. To add one, compose a
+`DatePickerRange.Trigger` with a `DatePickerRange.Dialog`, usually one `Trigger`
+per field inside its `StartGroup` or `EndGroup`. As with `hasTrigger`, use it
+with `Input` or `ClearableInput`, not with `MediaInput`, `isBare` or a native
+`<input>`.
