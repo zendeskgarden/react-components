@@ -34,7 +34,7 @@ export const DatePicker = forwardRef<HTMLDivElement, IDatePickerProps>((props, c
     refKey = 'ref',
     value,
     isCompact = false,
-    hasTrigger = true,
+    hasTrigger = false,
     keepTypedInput = true,
     onChange,
     formatDate,

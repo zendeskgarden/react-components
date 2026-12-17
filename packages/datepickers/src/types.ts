@@ -115,10 +115,10 @@ export interface IDatePickerProps extends Omit<HTMLAttributes<HTMLDivElement>, '
   /** Sets the `z-index` of the calendar **/
   zIndex?: number;
   /**
-   * Renders the calendar trigger button, grouped with the input. Set to `false`
-   * to render the input exactly as provided, with neither the button nor the
-   * group around it - e.g. for a `MediaInput` that brings its own calendar icon.
-   * The calendar still opens from the input itself (click, or Down/Alt+Down).
+   * Renders the calendar trigger button, grouped with the input. Otherwise the
+   * input renders exactly as provided, with neither the button nor the group
+   * around it - e.g. for a `MediaInput` that brings its own calendar icon. The
+   * calendar still opens from the input itself (click, or Down/Alt+Down).
    **/
   hasTrigger?: boolean;
   /**
@@ -221,7 +221,7 @@ export interface IUseDatePickerProps {
   formatDate?: (date: Date) => string;
   customParseDate?: (inputValue: string) => Date;
   required?: boolean;
-  /** Whether a trigger button (and its group) is rendered alongside the input - otherwise the input is the whole widget. Defaults to `true`. **/
+  /** Whether a trigger button (and its group) is rendered alongside the input - otherwise the input is the whole widget. Defaults to `false`. **/
   hasTrigger?: boolean;
   /** Whether the input keeps what was typed when it settles, rather than showing the committed value. Defaults to `true`. **/
   keepTypedInput?: boolean;

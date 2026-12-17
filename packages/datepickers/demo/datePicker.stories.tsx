@@ -10,6 +10,7 @@ import type { StoryObj } from '@storybook/react-vite';
 import { useArgs } from 'storybook/preview-api';
 import { DatePicker } from '@zendeskgarden/react-datepickers';
 import { DatePickerStory } from './stories/DatePickerStory';
+import { DatePickerMediaInputStory } from './stories/DatePickerMediaInputStory';
 import { DATE_STYLE_OPTIONS } from './stories/data';
 
 export default {
@@ -17,24 +18,28 @@ export default {
   component: DatePicker
 };
 
+const useValueArgHandlers = () => {
+  const updateArgs = useArgs()[1];
+
+  const onChange = (value: any) =>
+    updateArgs({
+      value
+    });
+
+  const onValueSettled = (result: { date?: Date; valid: boolean }) => {
+    if (result.valid) {
+      updateArgs({ value: result.date });
+    }
+  };
+
+  return { onChange, onValueSettled };
+};
+
 export const Example: StoryObj<typeof DatePickerStory> = {
   render: args => {
-    const updateArgs = useArgs()[1];
+    const handlers = useValueArgHandlers();
 
-    const handleChange = (value: any) =>
-      updateArgs({
-        value
-      });
-
-    const handleValueSettled = (result: { date?: Date; valid: boolean }) => {
-      if (result.valid) {
-        updateArgs({ value: result.date });
-      }
-    };
-
-    return (
-      <DatePickerStory {...args} onChange={handleChange} onValueSettled={handleValueSettled} />
-    );
+    return <DatePickerStory {...args} {...handlers} />;
   },
   name: 'DatePicker',
   args: {
@@ -91,4 +96,25 @@ export const Example: StoryObj<typeof DatePickerStory> = {
       url: 'https://www.figma.com/file/6g87L4FdKZTA3knt3Rsfdx/Garden?node-id=134%3A32'
     }
   }
+};
+
+export const MediaInputExample: StoryObj<typeof DatePickerMediaInputStory> = {
+  render: args => {
+    const handlers = useValueArgHandlers();
+
+    return <DatePickerMediaInputStory {...args} {...handlers} />;
+  },
+  name: 'DatePicker with MediaInput',
+  args: {
+    dateStyle: DATE_STYLE_OPTIONS[1],
+    isAnimated: true,
+    keepTypedInput: true,
+    message: 'Message'
+  },
+  argTypes: {
+    ...Example.argTypes,
+    // The MediaInput brings its own calendar icon, so this story keeps the default.
+    hasTrigger: { control: false }
+  },
+  parameters: Example.parameters
 };

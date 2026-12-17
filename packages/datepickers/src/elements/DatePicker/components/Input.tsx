@@ -13,7 +13,7 @@ import { NESTED_GROUP_PROPS } from '../../../utils/nested-group-utils';
 import { IDatePickerInputProps } from '../../../types';
 
 export const Input = forwardRef<HTMLInputElement, IDatePickerInputProps>(
-  ({ element, refKey, referenceRef, hasTrigger = true }, ref) => {
+  ({ element, refKey, referenceRef, hasTrigger = false }, ref) => {
     const { getInputProps } = useDatePickerContext();
     const inputProps = getInputProps({
       ref,

@@ -51,7 +51,7 @@ export function useDatePicker({
   formatDate,
   customParseDate,
   required,
-  hasTrigger = true,
+  hasTrigger = false,
   keepTypedInput = true,
   disabled,
   readOnly,

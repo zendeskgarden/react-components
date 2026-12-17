@@ -31,7 +31,7 @@ import { DatePicker } from '@zendeskgarden/react-datepickers';
 <ThemeProvider>
   <Field>
     <Field.Label>Example datepicker</Field.Label>
-    <DatePicker value={new Date()} onChange={selectedDate => console.log(selectedDate)}>
+    <DatePicker hasTrigger value={new Date()} onChange={selectedDate => console.log(selectedDate)}>
       <Input />
     </DatePicker>
   </Field>
@@ -48,7 +48,7 @@ with a `Field.Hint`. Inside a `Field`, the hint is linked to the input through
 <Field>
   <Field.Label>Start date</Field.Label>
   <Field.Hint>Use M/D/YYYY format</Field.Hint>
-  <DatePicker value={new Date()} onChange={selectedDate => console.log(selectedDate)}>
+  <DatePicker hasTrigger value={new Date()} onChange={selectedDate => console.log(selectedDate)}>
     <Input />
   </DatePicker>
 </Field>
@@ -60,10 +60,10 @@ the enclosing `Fieldset` and reference its `id` from each input's
 
 ### Sizing
 
-By default, `<DatePicker>` groups its input with a calendar button, and that
-group fills the width of its container. Width styles on the input itself don't
-size the date picker, so size it through its layout container instead, e.g. a
-`Grid` column:
+With `hasTrigger`, `<DatePicker>` groups its input with a calendar button, and
+that group fills the width of its container. Width styles on the input itself
+don't size the date picker, so size it through its layout container instead,
+e.g. a `Grid` column:
 
 ```jsx
 import { Grid } from '@zendeskgarden/react-grid';
@@ -73,7 +73,11 @@ import { Grid } from '@zendeskgarden/react-grid';
     <Grid.Col sm={4}>
       <Field>
         <Field.Label>Example datepicker</Field.Label>
-        <DatePicker value={new Date()} onChange={selectedDate => console.log(selectedDate)}>
+        <DatePicker
+          hasTrigger
+          value={new Date()}
+          onChange={selectedDate => console.log(selectedDate)}
+        >
           <Input />
         </DatePicker>
       </Field>
@@ -82,15 +86,20 @@ import { Grid } from '@zendeskgarden/react-grid';
 </Grid>;
 ```
 
-For an input that provides its own styling, set `hasTrigger={false}`. The input
-then renders exactly as provided, without the button or its group, and still
-opens the calendar when clicked or on <kbd>Down Arrow</kbd>.
+The input renders exactly as provided by default, without the button or its
+group, and still opens the calendar when clicked or on <kbd>Down Arrow</kbd>.
+Leave `hasTrigger` off for an input that provides its own styling.
 
 ### Using a `MediaInput`
 
-Prefer the default calendar button to a `MediaInput` with its own calendar
-icon. If you do use one, `DatePicker` only sees the `<input>` inside it, so it
-needs some help:
+Prefer `hasTrigger`'s calendar button to a `MediaInput` with its own calendar
+icon. The button is focusable and named, so keyboard and screen reader users can
+find the calendar and hear whether it's open. The icon is decorative and gives
+them nothing to find. They must already know that <kbd>Down Arrow</kbd> opens
+the calendar from the input.
+
+If you do use a `MediaInput`, `DatePicker` only sees the `<input>` inside it, so
+it needs some help:
 
 - `refKey="wrapperRef"` positions the calendar against the `MediaInput`'s
   outer box rather than the `<input>` inside it.
@@ -106,7 +115,7 @@ const inputRef = useRef();
 
 <Field>
   <Field.Label>Date</Field.Label>
-  <DatePicker value={value} onChange={setValue} hasTrigger={false} refKey="wrapperRef">
+  <DatePicker value={value} onChange={setValue} refKey="wrapperRef">
     <MediaInput
       ref={inputRef}
       end={<CalendarIcon />}

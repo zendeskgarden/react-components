@@ -25,7 +25,7 @@ const Example = (props: Omit<IDatePickerProps, 'children'>) => (
     <label data-test-id="label" htmlFor="input">
       Label
     </label>
-    <DatePicker {...props}>
+    <DatePicker hasTrigger {...props}>
       <input data-test-id="input" id="input" />
     </DatePicker>
     <button data-test-id="outside" type="button">
@@ -37,7 +37,7 @@ const Example = (props: Omit<IDatePickerProps, 'children'>) => (
 
 const ClearableExample = (props: Omit<IDatePickerProps, 'children'>) => (
   <>
-    <DatePicker {...props}>
+    <DatePicker hasTrigger {...props}>
       <ClearableInput data-test-id="input" />
     </DatePicker>
     <button data-test-id="outside" type="button">
@@ -481,94 +481,6 @@ describe('DatePicker', () => {
     });
   });
 
-  describe('group semantics within a labelled Field', () => {
-    const renderInField = (child: React.ReactElement) =>
-      render(
-        <Field>
-          <Field.Label>Date</Field.Label>
-          <DatePicker value={DEFAULT_DATE}>{child}</DatePicker>
-        </Field>
-      );
-
-    it("keeps a single labelled group around a ClearableInput child and the calendar button, dropping the ClearableInput's own", () => {
-      const { getByRole, getAllByRole, getByTestId } = renderInField(
-        <ClearableInput data-test-id="input" />
-      );
-      const groups = getAllByRole('group');
-
-      expect(groups).toHaveLength(1);
-      expect(groups[0]).toContainElement(getByTestId('input'));
-      expect(groups[0]).toContainElement(getByRole('button', { name: CHOOSE_DATE }));
-      expect(groups[0]).toHaveAccessibleName('Date');
-    });
-
-    it("keeps a consumer's own ClearableInput wrapperProps, including an explicit role", () => {
-      const { getByTestId } = renderInField(
-        <ClearableInput
-          data-test-id="input"
-          wrapperProps={{ role: 'group', 'aria-label': 'Custom', 'data-test-id': 'inner' } as any}
-        />
-      );
-      const inner = getByTestId('inner');
-
-      expect(inner).toHaveAttribute('role', 'group');
-      expect(inner).toHaveAttribute('aria-label', 'Custom');
-    });
-
-    it('keeps a single labelled group around a plain Input child', () => {
-      const { getAllByRole } = renderInField(<Input data-test-id="input" />);
-
-      expect(getAllByRole('group')).toHaveLength(1);
-    });
-  });
-
-  describe('validation', () => {
-    const errorColor = getColor({ theme: DEFAULT_THEME, variable: 'border.dangerEmphasis' });
-
-    it("reflects a ClearableInput child's validation on the outer widget group", () => {
-      const { container } = render(
-        <DatePicker value={DEFAULT_DATE}>
-          <ClearableInput data-test-id="input" validation="error" />
-        </DatePicker>
-      );
-
-      const outerGroup = container.querySelector("[data-garden-id='forms.input_group']");
-
-      expect(outerGroup).toHaveStyleRule('border-color', errorColor);
-    });
-
-    it("reflects a plain Input child's validation on the outer widget group", () => {
-      const { container } = render(
-        <DatePicker value={DEFAULT_DATE}>
-          <Input data-test-id="input" validation="error" />
-        </DatePicker>
-      );
-
-      const outerGroup = container.querySelector("[data-garden-id='forms.input_group']");
-
-      expect(outerGroup).toHaveStyleRule('border-color', errorColor);
-    });
-
-    it('does not warn about multiple validation-bearing Inputs for a plain Input child', () => {
-      const environment = process.env.NODE_ENV;
-      const consoleWarning = console.warn;
-
-      process.env.NODE_ENV = 'development';
-      console.warn = jest.fn();
-
-      render(
-        <DatePicker value={DEFAULT_DATE}>
-          <Input data-test-id="input" validation="error" />
-        </DatePicker>
-      );
-
-      expect(console.warn).not.toHaveBeenCalledWith(expect.stringContaining('<InputGroup>'));
-
-      process.env.NODE_ENV = environment;
-      console.warn = consoleWarning;
-    });
-  });
-
   describe.each([
     { prop: 'disabled', label: 'disabled' },
     { prop: 'readOnly', label: 'read-only' }
@@ -581,7 +493,7 @@ describe('DatePicker', () => {
         <label data-test-id="label" htmlFor="input">
           Label
         </label>
-        <DatePicker {...props}>
+        <DatePicker hasTrigger {...props}>
           <input data-test-id="input" id="input" {...{ [prop]: isDisabledOrReadOnly }} />
         </DatePicker>
       </>
@@ -677,7 +589,7 @@ describe('DatePicker', () => {
     });
   });
 
-  describe('hasTrigger={false}', () => {
+  describe('without a trigger (the default)', () => {
     const NoTriggerExample = ({
       child = <input data-test-id="input" id="input" />,
       ...props
@@ -686,7 +598,7 @@ describe('DatePicker', () => {
         <label data-test-id="label" htmlFor="input">
           Label
         </label>
-        <DatePicker hasTrigger={false} value={DEFAULT_DATE} onChange={onChangeSpy} {...props}>
+        <DatePicker value={DEFAULT_DATE} onChange={onChangeSpy} {...props}>
           {child}
         </DatePicker>
         <button data-test-id="outside" type="button">
@@ -711,24 +623,6 @@ describe('DatePicker', () => {
       const { container } = render(<NoTriggerExample child={child} />);
 
       expect(container.querySelector("[data-garden-id='forms.input_group']")).toBeNull();
-    });
-
-    it('does not pass hasTrigger on to the DOM', () => {
-      const consoleError = jest.spyOn(console, 'error').mockImplementation(() => undefined);
-
-      const { getByTestId } = render(<NoTriggerExample />);
-
-      // The menu, where unrecognized DatePicker props land, only renders while open.
-      fireEvent.keyDown(getByTestId('input'), { key: KEYS.DOWN });
-
-      expect(consoleError).not.toHaveBeenCalledWith(
-        expect.stringContaining('React does not recognize the `%s` prop on a DOM element'),
-        'hasTrigger',
-        expect.anything(),
-        expect.anything()
-      );
-
-      consoleError.mockRestore();
     });
 
     it('still opens the calendar when the input is clicked', async () => {
@@ -788,7 +682,7 @@ describe('DatePicker', () => {
       const { getAllByRole } = render(
         <Field>
           <Field.Label>Date</Field.Label>
-          <DatePicker hasTrigger={false} value={DEFAULT_DATE}>
+          <DatePicker value={DEFAULT_DATE}>
             <ClearableInput data-test-id="input" />
           </DatePicker>
         </Field>
@@ -800,14 +694,153 @@ describe('DatePicker', () => {
     });
   });
 
+  describe('hasTrigger', () => {
+    const TriggerExample = (props: Omit<IDatePickerProps, 'children'>) => (
+      <DatePicker hasTrigger value={DEFAULT_DATE} onChange={onChangeSpy} {...props}>
+        <input data-test-id="input" />
+      </DatePicker>
+    );
+
+    it('renders the calendar button', () => {
+      const { getByRole } = render(<TriggerExample />);
+
+      expect(getByRole('button', { name: CHOOSE_DATE })).toBeInTheDocument();
+    });
+
+    it("groups the input and the calendar button in DatePicker's own input group", () => {
+      const { container, getByRole, getByTestId } = render(<TriggerExample />);
+      const group = container.querySelector("[data-garden-id='forms.input_group']");
+
+      expect(group).toContainElement(getByTestId('input'));
+      expect(group).toContainElement(getByRole('button', { name: CHOOSE_DATE }));
+    });
+
+    it('labels the dialog by the calendar button', () => {
+      const { getByRole, getByTestId } = render(
+        <TriggerExample toggleCalendarLabel="Pick a day" />
+      );
+
+      // A closed dialog is aria-hidden, so it has no accessible name either way.
+      fireEvent.keyDown(getByTestId('input'), { key: KEYS.DOWN });
+
+      expect(getByRole('dialog', { hidden: true })).toHaveAttribute(
+        'aria-labelledby',
+        getByRole('button', { name: 'Pick a day' }).id
+      );
+    });
+
+    it('does not pass hasTrigger on to the DOM', () => {
+      const consoleError = jest.spyOn(console, 'error').mockImplementation(() => undefined);
+
+      const { getByTestId } = render(<TriggerExample />);
+
+      // The menu, where unrecognized DatePicker props land, only renders while open.
+      fireEvent.keyDown(getByTestId('input'), { key: KEYS.DOWN });
+
+      expect(consoleError).not.toHaveBeenCalledWith(
+        expect.stringContaining('React does not recognize the `%s` prop on a DOM element'),
+        'hasTrigger',
+        expect.anything(),
+        expect.anything()
+      );
+
+      consoleError.mockRestore();
+    });
+
+    describe('group semantics within a labelled Field', () => {
+      const renderInField = (child: React.ReactElement) =>
+        render(
+          <Field>
+            <Field.Label>Date</Field.Label>
+            <DatePicker hasTrigger value={DEFAULT_DATE}>
+              {child}
+            </DatePicker>
+          </Field>
+        );
+
+      it("keeps a single labelled group around a ClearableInput child and the calendar button, dropping the ClearableInput's own", () => {
+        const { getByRole, getAllByRole, getByTestId } = renderInField(
+          <ClearableInput data-test-id="input" />
+        );
+        const groups = getAllByRole('group');
+
+        expect(groups).toHaveLength(1);
+        expect(groups[0]).toContainElement(getByTestId('input'));
+        expect(groups[0]).toContainElement(getByRole('button', { name: CHOOSE_DATE }));
+        expect(groups[0]).toHaveAccessibleName('Date');
+      });
+
+      it("keeps a consumer's own ClearableInput wrapperProps, including an explicit role", () => {
+        const { getByTestId } = renderInField(
+          <ClearableInput
+            data-test-id="input"
+            wrapperProps={{ role: 'group', 'aria-label': 'Custom', 'data-test-id': 'inner' } as any}
+          />
+        );
+        const inner = getByTestId('inner');
+
+        expect(inner).toHaveAttribute('role', 'group');
+        expect(inner).toHaveAttribute('aria-label', 'Custom');
+      });
+
+      it('keeps a single labelled group around a plain Input child', () => {
+        const { getAllByRole } = renderInField(<Input data-test-id="input" />);
+
+        expect(getAllByRole('group')).toHaveLength(1);
+      });
+    });
+
+    describe('validation', () => {
+      const errorColor = getColor({ theme: DEFAULT_THEME, variable: 'border.dangerEmphasis' });
+
+      it("reflects a ClearableInput child's validation on the outer widget group", () => {
+        const { container } = render(
+          <DatePicker hasTrigger value={DEFAULT_DATE}>
+            <ClearableInput data-test-id="input" validation="error" />
+          </DatePicker>
+        );
+
+        const outerGroup = container.querySelector("[data-garden-id='forms.input_group']");
+
+        expect(outerGroup).toHaveStyleRule('border-color', errorColor);
+      });
+
+      it("reflects a plain Input child's validation on the outer widget group", () => {
+        const { container } = render(
+          <DatePicker hasTrigger value={DEFAULT_DATE}>
+            <Input data-test-id="input" validation="error" />
+          </DatePicker>
+        );
+
+        const outerGroup = container.querySelector("[data-garden-id='forms.input_group']");
+
+        expect(outerGroup).toHaveStyleRule('border-color', errorColor);
+      });
+
+      it('does not warn about multiple validation-bearing Inputs for a plain Input child', () => {
+        const environment = process.env.NODE_ENV;
+        const consoleWarning = console.warn;
+
+        process.env.NODE_ENV = 'development';
+        console.warn = jest.fn();
+
+        render(
+          <DatePicker hasTrigger value={DEFAULT_DATE}>
+            <Input data-test-id="input" validation="error" />
+          </DatePicker>
+        );
+
+        expect(console.warn).not.toHaveBeenCalledWith(expect.stringContaining('<InputGroup>'));
+
+        process.env.NODE_ENV = environment;
+        console.warn = consoleWarning;
+      });
+    });
+  });
+
   describe('refKey', () => {
     const RefKeyExample = ({ inputRef }: { inputRef?: React.Ref<HTMLInputElement> }) => (
-      <DatePicker
-        hasTrigger={false}
-        refKey="wrapperRef"
-        value={DEFAULT_DATE}
-        onChange={onChangeSpy}
-      >
+      <DatePicker refKey="wrapperRef" value={DEFAULT_DATE} onChange={onChangeSpy}>
         <MediaInput
           ref={inputRef}
           data-test-id="input"
@@ -930,6 +963,7 @@ describe('DatePicker', () => {
       return (
         <>
           <DatePicker
+            hasTrigger
             value={value}
             onChange={setValue}
             onValueSettled={onValueSettled}

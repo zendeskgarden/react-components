@@ -21,7 +21,7 @@ const Example = (props: Omit<IDatePickerProps, 'children'>) => (
     <label data-test-id="label" htmlFor="input">
       Label
     </label>
-    <DatePicker {...props}>
+    <DatePicker hasTrigger {...props}>
       <input data-test-id="input" id="input" />
     </DatePicker>
     <button data-test-id="outside" type="button">

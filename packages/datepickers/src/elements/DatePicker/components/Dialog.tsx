@@ -27,7 +27,7 @@ export const Dialog = ({
   zIndex = 1000,
   appendToNode,
   isCompact,
-  hasTrigger = true,
+  hasTrigger = false,
   toggleCalendarLabel,
   ...menuProps
 }: PropsWithChildren<IDatePickerDialogProps>) => {

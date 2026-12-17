@@ -40,6 +40,7 @@ export const CustomDateFormatStory: StoryFn = () => {
       <Field.Label>Select a date</Field.Label>
       <Field.Hint>Expects DD.MM.YYYY, e.g. 25.12.2026</Field.Hint>
       <DatePicker
+        hasTrigger
         value={value}
         onChange={setValue}
         formatDate={formatDate}

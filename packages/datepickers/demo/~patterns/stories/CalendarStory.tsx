@@ -36,7 +36,10 @@ export const CalendarStory: StoryFn<IArgs> = ({ appendToNode }) => {
       <StyledContainer>
         <Field>
           <Field.Label>Calendar portal pattern</Field.Label>
-          <DatePicker appendToNode={appendToNode ? portalNode.current || undefined : undefined}>
+          <DatePicker
+            hasTrigger
+            appendToNode={appendToNode ? portalNode.current || undefined : undefined}
+          >
             <ClearableInput />
           </DatePicker>
         </Field>

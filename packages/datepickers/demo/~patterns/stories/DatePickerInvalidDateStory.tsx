@@ -22,6 +22,7 @@ export const DatePickerInvalidDateStory: StoryFn = () => {
         YYYY&quot;
       </Field.Hint>
       <DatePicker
+        hasTrigger
         value={value}
         onChange={setValue}
         onValueSettled={({ reason: nextReason }) => setReason(nextReason)}

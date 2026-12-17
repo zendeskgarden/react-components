@@ -22,6 +22,7 @@ export const DatePickerInvalidRequiredStory: StoryFn = () => {
       </Field.Label>
       <Field.Hint>Must be M/D/YYYY format</Field.Hint>
       <DatePicker
+        hasTrigger
         value={value}
         onChange={setValue}
         formatDate={formatShortDate}

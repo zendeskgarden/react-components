@@ -29,6 +29,7 @@ export const DatePickerOutOfRangeStory: StoryFn = () => {
         format
       </Field.Hint>
       <DatePicker
+        hasTrigger
         value={value}
         onChange={setValue}
         minValue={MIN_VALUE}
