@@ -17,12 +17,12 @@
 1.
 
 <!--
-  BONUS POINTS: spin up and share an example via
-  https://codesandbox.io/s/garden-template-tm4e3n or https://codesandbox.io/s/new.
+  BONUS POINTS: share a minimal reproduction (StackBlitz, CodeSandbox,
+  or a small repo).
 -->
 
 ### Fine Print
 
-- Component: <!-- buttons -->
+- Component: <!-- e.g. Button -->
 - Version: <!-- your issue might already be fixed with the latest version -->
 - Browsers: all

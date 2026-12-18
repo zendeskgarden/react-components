@@ -1,4 +1,16 @@
 {
-  "files": [],
-  "references": [{ "path": "./config/tsconfig.json" }]
+  "extends": "@tsconfig/strictest/tsconfig.json",
+  "compilerOptions": {
+    "exactOptionalPropertyTypes": false,
+    "jsx": "react-jsx",
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "noEmit": true,
+    "noPropertyAccessFromIndexSignature": false,
+    "skipLibCheck": true,
+    "target": "esnext",
+    "tsBuildInfoFile": "node_modules/.tmp/tsconfig.tsbuildinfo",
+    "types": ["vitest/globals"]
+  },
+  "include": [".storybook/*", "config", "demo", "src", "tsdown.config.ts", "vitest.config.ts"]
 }

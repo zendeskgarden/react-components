@@ -8,7 +8,7 @@
 import type { Preview } from '@storybook/react-vite';
 import { create } from 'storybook/theming';
 
-import DEFAULT_THEME from '../../src/theming/elements/theme';
+import DEFAULT_THEME from '../src/theming/elements/theme';
 import { DARK, LIGHT, withThemeProvider } from './withThemeProvider';
 
 const preview: Preview = {

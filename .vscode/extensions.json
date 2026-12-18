@@ -1,0 +1,12 @@
+{
+  "recommendations": [
+    "dbaeumer.vscode-eslint",
+    "editorconfig.editorconfig",
+    "oxc.oxc-vscode",
+    "styled-components.vscode-styled-components",
+    "stylelint.vscode-stylelint",
+    "unifiedjs.vscode-mdx",
+    "vitest.explorer"
+  ],
+  "unwantedRecommendations": ["esbenp.prettier-vscode"]
+}

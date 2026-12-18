@@ -1,44 +1,48 @@
 # Garden TypeScript
 
-Garden follows a standardized approach for shared interface and type
-definitions. These standards result in code that is structured for reuse and
-expose type primitives that are extracted for [generated API
-documentation](https://github.com/zendeskgarden/scripts/tree/main/src/cmd/docgen#readme).
-The following rules, built upon [element component
-structures](api.md#structures), define a baseline for standard Garden
-interfaces.
+Garden's types serve two readers: consumers, who import them from the package,
+and the [docgen](https://github.com/zendeskgarden/scripts/tree/main/src/cmd/docgen#readme)
+script, which builds the website's API tables from them. These conventions
+keep both happy.
 
-## Rules
+## Naming
 
-- naming
-  - all interfaces use `IComponentXxxProps` convention
-  - all types use `CamelCase` convention
-  - all array constants use `UPPER_CASE` convention
-- all exported [element component](api.md#element-components) interfaces live
-  under a `src/types` folder
-  - array constants are defined _as const_, i.e. `export const ARRAY = [ ... ] as const`;
-  - interface types are defined by reusing array constants when possible, i.e.
-    `export type TypeDefinition = typeof ARRAY[number]`;
-  - non-shared interfaces (view, context, etc.) are _not_ placed under
-    `src/types`, but rather live next to the components that they type
-- when possible, [view component](api.md#view-components) (`IStyledXxxProps`)
-  and context interfaces are defined in terms of the exported element component
-  interface. Familiarity with [utility
-  types](https://www.typescriptlang.org/docs/handbook/utility-types.html) is
-  essential for understanding extension type transformations.
-- javascript enums are not acceptable for use in type definitions – enums are
-  [generally
-  discouraged](https://www.typescriptlang.org/docs/handbook/enums.html#objects-vs-enums)
-  in modern TypeScript, result in code that is difficult for docgen to parse, and
-  structures that run [counter to the
-  grain](https://developer.mozilla.org/en-US/docs/Web/API/KeyboardEvent/keyCode)
-  of the web
+Interfaces start with `I` and use PascalCase: `IButtonProps`,
+`IAccordionContext`. A subcomponent's props usually combine the parent and
+child names, e.g. `IStepperLabelProps`. Type aliases use PascalCase too
+(`Validation`), and constant arrays use UPPER_CASE (`TAG_SIZE`).
 
-## Note
+## Where types live
 
-Take careful notice of the element interfaces and constants that are required to
-build a component’s [demo story](demo.md). These are the same interfaces and
-constants that should be exported from the package’s `index.ts` as they will
-likely offer a similar benefit to external component consumers. Also note,
-that Garden should not export `type` definitions. These are available for reuse
-through the publicly exported `interface` (i.e. `IButtonProps['size']`).
+- `src/types/elements.ts` holds the props interfaces of exported elements,
+  the constant arrays their props use, and the types derived from them.
+- `src/types/context.ts` and `src/types/views.ts` hold context and view
+  interfaces shared across files, plus `WithTheme`.
+- An interface used by a single file, such as a view's `IStyledXxxProps`,
+  stays in that file.
+- Theming types live in `src/theming/types`.
+
+## Defining types
+
+Define a prop's allowed values once, as a constant array, and derive its type
+from it:
+
+```ts
+export const TAG_SIZE = ['small', 'medium', 'large'] as const;
+
+export interface ITagProps extends HTMLAttributes<HTMLDivElement> {
+  /** Adjusts font size and padding */
+  size?: (typeof TAG_SIZE)[number];
+}
+```
+
+Define view and context interfaces in terms of the element's interface
+(`ITagProps['size']`, `Pick`, `Omit`) so they can't drift from it. Don't use
+`enum`: docgen can't parse it, and a constant array does the same job.
+
+## Exports
+
+Export from `src/index.ts` the interfaces, types, and constants that
+consumers need to use a component, typically the same ones its stories use.
+Element types go in the sorted `/* types */` block at the end of the file,
+as type-only exports (`type IWidgetProps`) unless they're runtime values.

@@ -5,10 +5,12 @@
  * found at http://www.apache.org/licenses/LICENSE-2.0.
  */
 
+import { fileURLToPath } from 'node:url';
+
 import svgr from 'vite-plugin-svgr';
 import { defineConfig } from 'vitest/config';
 
-import svgrConfig from './svgr.config.json' with { type: 'json' };
+import svgrConfig from './config/svgr.config.json' with { type: 'json' };
 
 const coverage = { reportsDirectory: '.cache/coverage' };
 const define = { PACKAGE_VERSION: JSON.stringify('version') };
@@ -17,6 +19,8 @@ const plugins = [svgr(svgrConfig as any)];
 export default defineConfig({
   define,
   plugins,
+  /* Resolve `include` and `setupFiles` from the repo root, whatever the working directory */
+  root: fileURLToPath(new URL('.', import.meta.url)),
   test: {
     coverage,
     environment: 'jsdom',

@@ -8,6 +8,7 @@
 export default {
   customSyntax: 'postcss-styled-syntax',
   extends: '@zendeskgarden/stylelint-config',
+  ignoreFiles: ['**/*.test.{ts,tsx}'],
   rules: {
     'nesting-selector-no-missing-scoping-root': null
   }

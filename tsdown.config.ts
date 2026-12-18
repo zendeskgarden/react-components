@@ -12,8 +12,8 @@ import { fileURLToPath } from 'node:url';
 import { defineConfig, type UserConfig } from 'tsdown';
 import svgr from 'vite-plugin-svgr';
 
-import pkg from '../package.json' with { type: 'json' };
-import svgrConfig from './svgr.config.json' with { type: 'json' };
+import svgrConfig from './config/svgr.config.json' with { type: 'json' };
+import pkg from './package.json' with { type: 'json' };
 
 const BANNER = `/**
 * Copyright Zendesk, Inc.
@@ -91,7 +91,7 @@ const removeDataTestAttributes = {
   }
 };
 
-const ROOT = fileURLToPath(new URL('..', import.meta.url));
+const ROOT = fileURLToPath(new URL('.', import.meta.url));
 
 /* The styled-components transform hashes the file content into each `componentId`, so any edit
    to a file renames its classes. Hash the package name, the source path and the display name
@@ -151,7 +151,7 @@ export default defineConfig({
   banner: BANNER,
   define: { PACKAGE_VERSION: JSON.stringify(pkg.version) },
   deps: { neverBundle, onlyBundle: false },
-  entry: '../src/index.ts',
+  entry: 'src/index.ts',
   format: {
     cjs: { outputOptions: { comments }, unbundle: false },
     esm: { outputOptions: esmOutput, unbundle: true }
@@ -173,7 +173,7 @@ export default defineConfig({
       }
     }
   },
-  outDir: '../dist',
+  outDir: 'dist',
   /* `browser` would replace `process.env.NODE_ENV` at build time. `neutral` leaves it for the consumer's bundler, as in v9 */
   platform: 'neutral',
   plugins: [

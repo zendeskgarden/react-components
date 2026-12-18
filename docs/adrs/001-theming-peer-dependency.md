@@ -2,6 +2,9 @@
 
 2023.04.24
 
+> Superseded by [ADR-003](003-single-package.md): since v10, theming ships
+> inside `@zendeskgarden/react-components`.
+
 ## Context
 
 Garden provides a collection of React components through multiple NPM packages.

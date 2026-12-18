@@ -61,7 +61,11 @@ the links below to learn more.
 - [Versioning](docs/versioning.md) policy
 - Major release [migration](docs/migration.md) instructions (v9 to v10)
 - Component [API](docs/api.md)
-- [Development](docs/development.md) guidelines
+- [Development](docs/development.md) guidelines, with guides for
+  [views](docs/views.md), [testing](docs/testing.md), [demos](docs/demo.md),
+  [compatibility](docs/compatibility.md), and
+  [accessibility](docs/accessibility.md)
+- [Releasing](docs/releasing.md) (maintainers)
 - Architectural [decision](docs/adrs/#readme) records
 
 ## Contribution
