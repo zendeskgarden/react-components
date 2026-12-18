@@ -100,7 +100,7 @@ describe('StyledDayNumber', () => {
         modifier: `${StyledCalendarTable}:not([aria-readonly='true']) ${StyledDayCell}[aria-selected='false']:not([aria-disabled='true']):hover &`
       });
       expect(container.firstChild).toHaveStyleRule('color', color, {
-        modifier: `${StyledCalendarTable}:not([aria-readonly='true']) ${StyledDayCell}[aria-selected='false']:not([aria-disabled='true']):hover &`
+        modifier: `${StyledCalendarTable}:not([aria-readonly='true']) ${StyledDayCell}[aria-selected='false']:not([aria-disabled='true']):not([aria-current='date']):hover &`
       });
       expect(container.firstChild).not.toHaveStyleRule('background-color', background, {
         modifier: `${StyledDayCell}[aria-selected='false']:not([aria-disabled='true']):hover &`
@@ -108,24 +108,17 @@ describe('StyledDayNumber', () => {
     }
   );
 
-  it.each<{ mode: 'light' | 'dark'; background: string; color: string }>([
-    { mode: 'light', background: 'rgba(31,115,183,0.08)', color: '#13456d' },
-    { mode: 'dark', background: 'rgba(38,148,214,0.08)', color: '#66a0cd' }
-  ])(
-    'shows the same tinted background and darkened foreground when the enclosing cell is keyboard-focused and not selected',
-    ({ mode, background, color }) => {
-      const { container } = getRenderFn(mode)(
-        <StyledDayNumber $isCompact={false}>5</StyledDayNumber>
-      );
+  /* Like `Button`, keyboard focus adds only the focus ring. A highlighted `DatePickerRange` day keeps showing its highlight, which sits behind the day number. */
+  it('keeps its resting background and foreground when the enclosing cell is keyboard-focused', () => {
+    const { container } = render(<StyledDayNumber $isCompact={false}>5</StyledDayNumber>);
 
-      expect(container.firstChild).toHaveStyleRule('background-color', background, {
-        modifier: `${StyledDayCell}[aria-selected='false']:not([aria-disabled='true']):focus-visible &`
-      });
-      expect(container.firstChild).toHaveStyleRule('color', color, {
-        modifier: `${StyledDayCell}[aria-selected='false']:not([aria-disabled='true']):focus-visible &`
-      });
-    }
-  );
+    const modifier = `${StyledDayCell}[aria-selected='false']:not([aria-disabled='true']):focus-visible &`;
+
+    expect(container.firstChild).not.toHaveStyleRule('background-color', expect.anything(), {
+      modifier
+    });
+    expect(container.firstChild).not.toHaveStyleRule('color', expect.anything(), { modifier });
+  });
 
   it.each<{ mode: 'light' | 'dark'; background: string; color: string }>([
     { mode: 'light', background: 'rgba(31,115,183,0.16)', color: '#0f3655' },
@@ -141,7 +134,7 @@ describe('StyledDayNumber', () => {
         modifier: `${StyledCalendarTable}:not([aria-readonly='true']) ${StyledDayCell}[aria-selected='false']:not([aria-disabled='true']):active &`
       });
       expect(container.firstChild).toHaveStyleRule('color', color, {
-        modifier: `${StyledCalendarTable}:not([aria-readonly='true']) ${StyledDayCell}[aria-selected='false']:not([aria-disabled='true']):active &`
+        modifier: `${StyledCalendarTable}:not([aria-readonly='true']) ${StyledDayCell}[aria-selected='false']:not([aria-disabled='true']):not([aria-current='date']):active &`
       });
     }
   );
@@ -225,6 +218,27 @@ describe('StyledDayNumber', () => {
       expect.stringContaining('color 0.1s ease-in-out'),
       { modifier }
     );
+  });
+
+  describe('when the enclosing cell is aria-current="date"', () => {
+    /* As in v9, today keeps its own foreground while hovered or pressed, rather than turning blue like other days. */
+    it.each<{ state: string; modifier: string }>([
+      {
+        state: 'hovered',
+        modifier: `${StyledCalendarTable}:not([aria-readonly='true']) ${StyledDayCell}[aria-selected='false']:not([aria-disabled='true']):hover &`
+      },
+      {
+        state: 'pressed',
+        modifier: `${StyledCalendarTable}:not([aria-readonly='true']) ${StyledDayCell}[aria-selected='false']:not([aria-disabled='true']):active &`
+      }
+    ])('keeps its own foreground color when $state', ({ modifier }) => {
+      const { container } = render(<StyledDayNumber $isCompact={false}>5</StyledDayNumber>);
+
+      expect(container.firstChild).toHaveStyleRule('background-color', expect.anything(), {
+        modifier
+      });
+      expect(container.firstChild).not.toHaveStyleRule('color', expect.anything(), { modifier });
+    });
   });
 
   describe('when the enclosing cell is aria-disabled', () => {

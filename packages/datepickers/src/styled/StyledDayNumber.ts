@@ -68,15 +68,21 @@ const hoverStyles = ({ theme }: ThemeProps<DefaultTheme>) => {
     theme
   });
 
-  /* A read-only grid can't be selected from, so hovering its days doesn't suggest otherwise - keyboard focus still shows where you are. */
+  /* A read-only grid can't be selected from, so hovering its days doesn't suggest otherwise. Like `Button`, keyboard focus adds only the focus ring (see `focusRingStyles`), so a highlighted range day keeps its highlight. Today keeps its own foreground, as in v9. */
   return css`
     ${StyledCalendarTable}:not([aria-readonly='true'])
       ${StyledDayCell}[aria-selected='false']:not([aria-disabled='true']):hover
-      &,
-    ${StyledDayCell}[aria-selected='false']:not([aria-disabled='true']):focus-visible & {
+      & {
       background-color: ${background};
+    }
+
+    /* stylelint-disable no-duplicate-selectors -- stylelint drops the interpolated selectors, which differ */
+    ${StyledCalendarTable}:not([aria-readonly='true'])
+      ${StyledDayCell}[aria-selected='false']:not([aria-disabled='true']):not([aria-current='date']):hover
+      & {
       color: ${foreground};
     }
+    /* stylelint-enable no-duplicate-selectors */
   `;
 };
 
@@ -144,8 +150,16 @@ const activeStyles = ({ theme }: ThemeProps<DefaultTheme>) => {
         box-shadow 0.1s ease-in-out,
         outline-color 0.1s ease-in-out;
       background-color: ${background};
+    }
+
+    /* Today keeps its own foreground, as in v9. */
+    /* stylelint-disable no-duplicate-selectors -- stylelint drops the interpolated selectors, which differ */
+    ${StyledCalendarTable}:not([aria-readonly='true'])
+      ${StyledDayCell}[aria-selected='false']:not([aria-disabled='true']):not([aria-current='date']):active
+      & {
       color: ${foreground};
     }
+    /* stylelint-enable no-duplicate-selectors */
   `;
 };
 
