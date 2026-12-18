@@ -115,6 +115,20 @@ const [reason, setReason] = useState();
 The pattern stories show each `reason`, for both `DatePicker` and
 `DatePickerRange`.
 
+### Adding a calendar button
+
+To group the input with a calendar button, set `hasTrigger`. The button makes
+the calendar easier to find and use. Keyboard and screen reader users can tab
+to it and hear its name and whether the calendar is open, instead of having to
+know that <kbd>Down Arrow</kbd> opens the calendar, and everyone gets a visible
+control to click.
+
+Use `hasTrigger` with `Input` or `ClearableInput`, not with `MediaInput`,
+`isBare` or a native `<input>`. With or without the button, the input opens the
+calendar when clicked or on <kbd>Down Arrow</kbd>. `hasTrigger` defaults to
+`false`; the default becomes `true` in v10, so set it explicitly to keep the
+current rendering.
+
 ### Sizing
 
 By default, `<DatePicker>` renders the input as provided, and width styles on it
@@ -144,20 +158,13 @@ import { Grid } from '@zendeskgarden/react-grid';
 </Grid>;
 ```
 
-To group the input with a calendar button, set `hasTrigger`. Use it with `Input`
-or `ClearableInput`, not with `MediaInput`, `isBare` or a native `<input>`. With
-or without the button, the input opens the calendar when clicked or on
-<kbd>Down Arrow</kbd>. `hasTrigger` defaults to `false`; the default becomes
-`true` in v10, so set it explicitly to keep the current rendering.
-
 ### Using a `MediaInput`
 
 A `MediaInput` with its own calendar icon keeps working with `DatePicker`. For
 new work, or when you're revisiting a date picker, prefer an `Input` or
-`ClearableInput` with `hasTrigger`. The button is focusable and named, so
-keyboard and screen reader users can find the calendar and hear whether it's
-open. The icon is decorative and gives them nothing to find. They must already
-know that <kbd>Down Arrow</kbd> opens the calendar from the input.
+`ClearableInput` with `hasTrigger` (see
+[Adding a calendar button](#adding-a-calendar-button)). The icon is decorative,
+so it gives keyboard and screen reader users nothing to find.
 
 `DatePicker` only sees the `<input>` inside a `MediaInput`, so it needs some
 help. Keep `hasTrigger={false}` (it'll be required once the default becomes
@@ -201,21 +208,64 @@ const inputRef = useRef();
 Don't put a `MediaInput` inside a `DatePickerRange.StartGroup` or `EndGroup`,
 where it renders as a box inside a box.
 
+### Using `DatePickerRange` with a dialog
+
+By default, `DatePickerRange` renders its calendar inline, as in earlier
+versions. To open the calendar in a dialog instead, as `DatePicker` does, put
+the `DatePickerRange.Calendar` in a `DatePickerRange.Dialog`, and wrap each
+field in a `DatePickerRange.StartGroup` or `EndGroup`. `Start` and `End` then
+become comboboxes that open the dialog when clicked or on
+<kbd>Down Arrow</kbd>. The dialog is positioned against the field's group, or
+against a `referenceElement` you pass to `Dialog`.
+
+```jsx
+import { ClearableInput, Field, Fieldset } from '@zendeskgarden/react-forms';
+import { DatePickerRange } from '@zendeskgarden/react-datepickers';
+
+<DatePickerRange startValue={startValue} endValue={endValue} onChange={onChange}>
+  <Fieldset>
+    <Fieldset.Legend>Date range</Fieldset.Legend>
+    <Field>
+      <Field.Label>Start date</Field.Label>
+      <DatePickerRange.StartGroup>
+        <DatePickerRange.Start>
+          <ClearableInput />
+        </DatePickerRange.Start>
+        <DatePickerRange.Trigger toggleCalendarLabel="Choose start date" />
+      </DatePickerRange.StartGroup>
+    </Field>
+    <Field>
+      <Field.Label>End date</Field.Label>
+      <DatePickerRange.EndGroup>
+        <DatePickerRange.End>
+          <ClearableInput />
+        </DatePickerRange.End>
+        <DatePickerRange.Trigger toggleCalendarLabel="Choose end date" />
+      </DatePickerRange.EndGroup>
+    </Field>
+  </Fieldset>
+  <DatePickerRange.Dialog aria-label="Choose dates">
+    <DatePickerRange.Calendar />
+  </DatePickerRange.Dialog>
+</DatePickerRange>;
+```
+
 ### Calendar buttons in a `DatePickerRange`
 
 `DatePickerRange` renders no calendar button by default. To add one, compose a
 `DatePickerRange.Trigger` with a `DatePickerRange.Dialog`, usually one `Trigger`
 per field inside its `StartGroup` or `EndGroup`. As with `hasTrigger`, use it
 with `Input` or `ClearableInput`, not with `MediaInput`, `isBare` or a native
-`<input>`.
+`<input>`. The example above has one in each group; leave them out for a
+dialog without calendar buttons, which the fields still open.
 
 ### Joining the range fields
 
-To join a `StartGroup` and `EndGroup` into one control, wrap them in a
-`DatePickerRange.Content` with `isEdgeToEdge`. The two groups then share one
-border, and `Content` keeps the right border on top where they meet: a focused
-or hovered field's, then a validated field's, and never a disabled field's over
-an enabled one.
+To join the `StartGroup` and `EndGroup` from the dialog example into one
+control, wrap them in a `DatePickerRange.Content` with `isEdgeToEdge`. The two
+groups then share one border, and `Content` keeps the right border on top
+where they meet: a focused or hovered field's, then a validated field's, and
+never a disabled field's over an enabled one.
 
 `Content` renders a plain `div` with no role, so keep the range in a `Fieldset`
 for its accessible name. It doesn't apply any layout, so style it as you need,
@@ -252,3 +302,46 @@ not once they wrap onto separate lines.
   </DatePickerRange.Dialog>
 </DatePickerRange>
 ```
+
+## Upgrading from earlier 9.x
+
+Code written against earlier 9.x versions type-checks against this one, and
+`DatePicker` renders as before by default. Some behavior changed to follow the
+[WAI-ARIA date picker pattern](https://www.w3.org/WAI/ARIA/apg/patterns/combobox/examples/combobox-datepicker/):
+
+- **Dependencies:** keep `@zendeskgarden/react-forms` on the same version as
+  `@zendeskgarden/react-datepickers`. The date pickers rely on its `InputGroup`
+  changes.
+- **Calendar button:** opt in with `hasTrigger` (see
+  [Adding a calendar button](#adding-a-calendar-button)), or
+  with `DatePickerRange.Trigger` (see
+  [Calendar buttons in a `DatePickerRange`](#calendar-buttons-in-a-datepickerrange)).
+- **Typed dates:** handle `onValueSettled` to keep invalid typed text in the
+  field and explain the error (see [Validating typed dates](#validating-typed-dates)).
+  Without a handler, typed text reverts or is reformatted when the field
+  settles, as before. Typed dates outside `minValue`/`maxValue`, and typed
+  `DatePickerRange` dates that put End before Start, no longer call
+  `onChange`.
+- **Keyboard and mouse:**
+  - <kbd>Down Arrow</kbd> in the input opens the calendar and moves focus into
+    the day grid. <kbd>Up Arrow</kbd> and <kbd>Space</kbd> in the input no
+    longer open it.
+  - Clicking the input, or its label, opens the calendar. Clicking the input
+    again closes it.
+  - On a day, <kbd>Enter</kbd> selects it and closes the calendar.
+    <kbd>Space</kbd> selects it and keeps the calendar open.
+  - <kbd>Escape</kbd> closes only the calendar, not an enclosing `Modal` or
+    `Drawer`.
+  - In `DatePickerRange`'s inline calendar, the month toolbar and the day grid
+    are tab stops, and clicking a day moves focus into the grid.
+- **Week start:** the first day of the week comes from the browser's locale
+  data, so it may move for some locales. Set `weekStartsOn` to pin it.
+- **Translations:** translate the new labels: `toggleCalendarLabel`,
+  `previousMonthLabel`, `nextMonthLabel`, `previousYearLabel`,
+  `nextYearLabel` and `toolbarLabel`, plus `inRangeLabel`, `startOfRangeLabel`,
+  `endOfRangeLabel` and `DatePickerRange.Dialog`'s `aria-label` for
+  `DatePickerRange`. Untranslated labels log a development-only warning.
+- **Tests:** each day is a `gridcell` named by its full date, e.g.
+  `getByRole('gridcell', { name: /^September 5, 2026/u })`. Every earlier
+  `data-test-id` still exists, but some are on different elements, so tests
+  that query by them may need updating.
