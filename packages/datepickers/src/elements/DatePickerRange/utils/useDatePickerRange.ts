@@ -402,16 +402,21 @@ export function useDatePickerRange({
       const { onClick, onBlur, field, ...other } = props;
 
       return {
-        'aria-haspopup': 'dialog' as const,
-        'aria-expanded': isOpen,
-        'aria-controls': dialogId,
+        // Without a Dialog, the calendar is inline and the button has no popup to describe.
+        ...(hasDialog
+          ? {
+              'aria-haspopup': 'dialog' as const,
+              'aria-expanded': isOpen,
+              'aria-controls': dialogId
+            }
+          : {}),
         disabled: isDisabledOrReadOnly(field),
         onClick: composeEventHandlers(onClick, () => toggleDialog(field)),
         onBlur: composeEventHandlers(onBlur, handleWidgetBlur),
         ...other
       };
     },
-    [isOpen, dialogId, isDisabledOrReadOnly, toggleDialog, handleWidgetBlur]
+    [hasDialog, isOpen, dialogId, isDisabledOrReadOnly, toggleDialog, handleWidgetBlur]
   );
 
   const getDialogProps = useCallback(

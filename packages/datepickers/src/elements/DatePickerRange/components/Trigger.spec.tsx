@@ -126,6 +126,42 @@ describe('Trigger', () => {
     expect(selectedDay).toHaveFocus();
   });
 
+  describe('without a Dialog', () => {
+    const ExampleWithoutDialog = (props: IDatePickerRangeProps) => (
+      <DatePickerRange {...props}>
+        <DatePickerRange.Start>
+          <input data-test-id="start" />
+        </DatePickerRange.Start>
+        <DatePickerRange.End>
+          <input data-test-id="end" />
+        </DatePickerRange.End>
+        <DatePickerRange.Trigger />
+        <DatePickerRange.Calendar />
+      </DatePickerRange>
+    );
+
+    it('does not render popup ARIA', () => {
+      const { getByRole } = render(<ExampleWithoutDialog />);
+      const button = getByRole('button', { name: CHOOSE_DATE });
+
+      expect(button).not.toHaveAttribute('aria-haspopup');
+      expect(button).not.toHaveAttribute('aria-expanded');
+      expect(button).not.toHaveAttribute('aria-controls');
+    });
+
+    it('moves focus onto the inline calendar when clicked', async () => {
+      const { getAllByRole, getByRole } = render(
+        <ExampleWithoutDialog startValue={DEFAULT_START_VALUE} endValue={DEFAULT_END_VALUE} />
+      );
+
+      await user.click(getByRole('button', { name: CHOOSE_DATE }));
+
+      const selectedDay = getAllByRole('gridcell', { selected: true })[0];
+
+      expect(selectedDay).toHaveFocus();
+    });
+  });
+
   it.each([
     {
       label: 'the calendar',
