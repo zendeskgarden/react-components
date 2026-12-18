@@ -8,13 +8,7 @@
 import type { StoryObj } from '@storybook/react-vite';
 import { useArgs } from 'storybook/preview-api';
 
-import {
-  Combobox,
-  ComboboxField as Field,
-  ComboboxTag as Tag,
-  Option,
-  OptGroup
-} from '../../src/index';
+import { Combobox, ComboboxTag as Tag, Field, Option, OptGroup } from '../../src/index';
 import { ComboboxStory } from './stories/ComboboxStory';
 import { OPTIONS } from './stories/data';
 type Story = StoryObj<typeof ComboboxStory>;
@@ -34,6 +28,7 @@ export default {
     'Tag.Avatar': Tag.Avatar
   },
   args: {
+    hasField: true,
     label: 'Label',
     isLabelRegular: false,
     isLabelHidden: false,
@@ -50,6 +45,11 @@ export default {
     options: OPTIONS
   },
   argTypes: {
+    hasField: {
+      name: 'Field',
+      table: { category: 'Story' }
+    },
+    'aria-label': { control: 'text' },
     label: {
       name: 'children',
       table: { category: 'Label' }

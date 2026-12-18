@@ -8,16 +8,21 @@
 import { fireEvent, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { rgba } from 'polished';
-import { HTMLAttributes, InputHTMLAttributes, forwardRef, createRef } from 'react';
+import { HTMLAttributes, InputHTMLAttributes, ReactElement, forwardRef, createRef } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
 import { vi } from 'vitest';
 
+import { ComboboxField } from '../../index';
 import { RTL_THEME, render } from '../../test/render';
 import PALETTE from '../../theming/elements/palette';
 import DEFAULT_THEME from '../../theming/elements/theme';
+import { ThemeProvider } from '../../theming/elements/ThemeProvider';
+import { getColor } from '../../theming/utils/getColor';
 import { IComboboxProps, ISelectedOption } from '../../types/elements';
+import { StyledField } from '../../views/form/StyledField';
+import { Field } from '../form/Field';
 import { Fieldset } from '../form/Fieldset';
 import { Combobox } from './Combobox';
-import { Field } from './Field';
 import { OptGroup } from './OptGroup';
 import { Option } from './Option';
 
@@ -78,16 +83,29 @@ TestCombobox.displayName = 'TestCombobox';
 describe('Combobox', () => {
   const user = userEvent.setup();
 
-  it('throws if rendered outside of a Field component', () => {
-    const originalError = console.error;
+  it('renders, opens and selects outside of a Field component', async () => {
+    const onChange = vi.fn();
+    const { container, getByRole } = render(
+      <Combobox aria-label="Fruit" onChange={onChange}>
+        <Option value="Apple" />
+        <Option value="Banana" />
+      </Combobox>
+    );
+    const trigger = container.querySelector('[data-garden-id="dropdowns.combobox.trigger"]')!;
 
-    console.error = vi.fn();
+    await user.click(trigger);
 
-    expect(() => {
-      render(<Combobox />);
-    }).toThrow('Error: this component must be rendered within a <Field>.');
+    const combobox = getByRole('combobox', { name: 'Fruit' });
 
-    console.error = originalError;
+    await user.keyboard('{ArrowDown}');
+
+    expect(combobox).toHaveAttribute('aria-expanded', 'true');
+
+    await user.click(getByRole('option', { name: 'Banana' }));
+
+    expect(combobox).toHaveValue('Banana');
+    expect(combobox).toHaveAttribute('aria-expanded', 'false');
+    expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ selectionValue: 'Banana' }));
   });
 
   it('passes ref to underlying DOM element', () => {
@@ -99,17 +117,33 @@ describe('Combobox', () => {
   });
 
   it('applies correct styling on label hover', async () => {
-    const { getByTestId } = render(<TestCombobox />);
+    const { getByTestId } = render(<TestCombobox startIcon={<svg data-test-id="start-icon" />} />);
     const label = getByTestId('label');
     const combobox = getByTestId('combobox');
+    const icon = getByTestId('start-icon');
+    const hoverBorderColor = getColor({
+      theme: DEFAULT_THEME,
+      variable: 'border.primaryEmphasis'
+    });
+    const iconHoverColor = getColor({
+      theme: DEFAULT_THEME,
+      variable: 'foreground.subtle',
+      dark: { offset: -100 },
+      light: { offset: 100 }
+    });
 
     await user.hover(label);
 
+    expect(combobox.firstChild).toHaveStyleRule('border-color', hoverBorderColor);
     expect(combobox.firstChild).toHaveStyleRule('border-color', PALETTE.blue[700], {
       modifier: ':hover'
     });
+    expect(icon).toHaveStyleRule('color', iconHoverColor);
 
     await user.unhover(label);
+
+    expect(combobox.firstChild).not.toHaveStyleRule('border-color', hoverBorderColor);
+    expect(icon).not.toHaveStyleRule('color', iconHoverColor);
   });
 
   it('focuses input on label click', async () => {
@@ -171,6 +205,22 @@ describe('Combobox', () => {
     expect(option).toHaveStyleRule('box-shadow', expect.stringContaining('inset -3px'));
   });
 
+  it('sets `direction` on the standalone wrapper for default and RTL themes', () => {
+    const { container, unmount } = render(<Combobox aria-label="Fruit" />);
+    const ltrWrapper = container.querySelector('[data-garden-id="dropdowns.combobox"]');
+
+    expect(ltrWrapper).toHaveStyleRule('direction', 'ltr');
+
+    unmount();
+
+    const { container: rtlContainer } = render(<Combobox aria-label="Fruit" />, {
+      theme: RTL_THEME
+    });
+    const rtlWrapper = rtlContainer.querySelector('[data-garden-id="dropdowns.combobox"]');
+
+    expect(rtlWrapper).toHaveStyleRule('direction', 'rtl');
+  });
+
   it('applies `id` as expected', () => {
     const { getByTestId } = render(<TestCombobox id="test" />);
     const combobox = getByTestId('combobox');
@@ -178,17 +228,18 @@ describe('Combobox', () => {
     expect(combobox).toHaveAttribute('id', 'test');
   });
 
-  it('renders the combobox ids on the label, hint and message', () => {
+  it('renders the forms ids on the field, label, hint and message', () => {
     const { getByTestId } = render(<TestCombobox />);
 
-    expect(getByTestId('label')).toHaveAttribute('data-garden-id', 'dropdowns.combobox.label');
-    expect(getByTestId('hint')).toHaveAttribute('data-garden-id', 'dropdowns.combobox.hint');
-    expect(getByTestId('message')).toHaveAttribute('data-garden-id', 'dropdowns.combobox.message');
+    expect(getByTestId('field')).toHaveAttribute('data-garden-id', 'forms.field');
+    expect(getByTestId('label')).toHaveAttribute('data-garden-id', 'forms.input_label');
+    expect(getByTestId('hint')).toHaveAttribute('data-garden-id', 'forms.input_hint');
+    expect(getByTestId('message')).toHaveAttribute('data-garden-id', 'forms.input_message');
   });
 
-  it('does not let props override the label, hint and message attributes', () => {
+  it('does not let props override the field, label, hint and message attributes', () => {
     const { getByTestId } = render(
-      <Field>
+      <Field data-test-id="field" data-garden-id="custom" data-garden-version="custom">
         <Field.Label data-test-id="label" data-garden-id="custom" data-garden-version="custom">
           Label
         </Field.Label>
@@ -202,13 +253,20 @@ describe('Combobox', () => {
       </Field>
     );
 
-    ['label', 'hint', 'message'].forEach(name => {
-      expect(getByTestId(name)).toHaveAttribute('data-garden-id', `dropdowns.combobox.${name}`);
+    const expectedIds = {
+      field: 'forms.field',
+      label: 'forms.input_label',
+      hint: 'forms.input_hint',
+      message: 'forms.input_message'
+    } as const;
+
+    (Object.keys(expectedIds) as (keyof typeof expectedIds)[]).forEach(name => {
+      expect(getByTestId(name)).toHaveAttribute('data-garden-id', expectedIds[name]);
       expect(getByTestId(name)).not.toHaveAttribute('data-garden-version', 'custom');
     });
   });
 
-  it('renders a regular label within a Fieldset', () => {
+  it('renders a regular label and forms Field spacing class within a Fieldset', () => {
     const { getByTestId } = render(
       <Fieldset>
         <TestCombobox />
@@ -219,6 +277,11 @@ describe('Combobox', () => {
       'font-weight',
       DEFAULT_THEME.fontWeights.regular.toString()
     );
+    expect(
+      getByTestId('field').classList.contains(
+        (StyledField as unknown as { styledComponentId: string }).styledComponentId
+      )
+    ).toBe(true);
   });
 
   it('renders a bold label by default and a regular label with `isRegular`', () => {
@@ -1037,6 +1100,717 @@ describe('Combobox', () => {
 
       expect(scrollLastTag).toHaveBeenCalledWith({ block: 'nearest' });
       expect(scrollInput).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('Field integration', () => {
+    it('omits `for`, focuses the trigger and composes consumer `onClick` when `isEditable={false}`', async () => {
+      const onLabelClick = vi.fn();
+      const { getByText, getByRole } = render(
+        <Field>
+          <Field.Label onClick={onLabelClick}>Fruit</Field.Label>
+          <Combobox isEditable={false}>
+            <Option value="Apple" />
+          </Combobox>
+        </Field>
+      );
+      const label = getByText('Fruit');
+      const trigger = getByRole('combobox', { name: 'Fruit' });
+
+      expect(label).not.toHaveAttribute('for');
+
+      await user.click(label);
+
+      expect(trigger).toHaveFocus();
+      expect(onLabelClick).toHaveBeenCalledTimes(1);
+    });
+
+    it('updates `for` and click behavior when toggling `isEditable` without dropping label `id`', async () => {
+      const { getByTestId, rerender } = render(<TestCombobox isEditable />);
+      const label = getByTestId('label');
+      const input = getByTestId('input');
+      const trigger = getByTestId('combobox').firstChild as HTMLElement;
+      const calls: string[] = [];
+      const origSet = label.setAttribute.bind(label);
+      const origRemove = label.removeAttribute.bind(label);
+
+      label.setAttribute = (attr: string, value: string) => {
+        if (attr === 'id' || attr === 'for') {
+          calls.push(`set ${attr}=${value}`);
+        }
+
+        origSet(attr, value);
+      };
+      label.removeAttribute = (attr: string) => {
+        if (attr === 'id' || attr === 'for') {
+          calls.push(`remove ${attr}`);
+        }
+
+        origRemove(attr);
+      };
+
+      expect(label).toHaveAttribute('for', input.id);
+
+      rerender(<TestCombobox isEditable={false} />);
+
+      expect(label).not.toHaveAttribute('for');
+      expect(label).toHaveAttribute('id');
+      expect(calls).not.toContain('remove id');
+
+      await user.click(label);
+      expect(trigger).toHaveFocus();
+
+      calls.splice(0);
+      rerender(<TestCombobox isEditable />);
+
+      expect(label).toHaveAttribute('for', input.id);
+      expect(label).toHaveAttribute('id');
+      expect(calls).not.toContain('remove id');
+
+      await user.click(label);
+      expect(input).toHaveFocus();
+    });
+
+    it('aligns IDs and ARIA references from `<Field id>`', () => {
+      const { getByTestId } = render(
+        <Field id="field-id">
+          <Field.Label data-test-id="label">Fruit</Field.Label>
+          <Field.Hint data-test-id="hint">Hint</Field.Hint>
+          <Combobox
+            inputProps={{ 'data-test-id': 'input' } as InputHTMLAttributes<HTMLInputElement>}
+          />
+          <Field.Message data-test-id="message">Message</Field.Message>
+        </Field>
+      );
+      const label = getByTestId('label');
+      const hint = getByTestId('hint');
+      const input = getByTestId('input');
+      const message = getByTestId('message');
+
+      expect(label).toHaveAttribute('id', 'field-id--label');
+      expect(label).toHaveAttribute('for', 'field-id--input');
+      expect(input).toHaveAttribute('id', 'field-id--input');
+      expect(input).toHaveAttribute('aria-labelledby', 'field-id--label');
+      expect(hint).toHaveAttribute('id', 'field-id--hint');
+      expect(message).toHaveAttribute('id', 'field-id--message');
+      expect(input).toHaveAttribute('aria-describedby', 'field-id--hint field-id--message');
+    });
+
+    it('lets `<Combobox id>` override the prefix while keeping `id` on the combobox wrapper', () => {
+      const { getByTestId } = render(
+        <Field id="field-id">
+          <Field.Label data-test-id="label">Fruit</Field.Label>
+          <Combobox
+            id="combo-id"
+            data-test-id="combobox"
+            inputProps={{ 'data-test-id': 'input' } as InputHTMLAttributes<HTMLInputElement>}
+          />
+        </Field>
+      );
+      const label = getByTestId('label');
+      const combobox = getByTestId('combobox');
+      const input = getByTestId('input');
+
+      expect(combobox).toHaveAttribute('id', 'combo-id');
+      expect(label).toHaveAttribute('id', 'combo-id--label');
+      expect(label).toHaveAttribute('for', 'combo-id--input');
+      expect(input).toHaveAttribute('id', 'combo-id--input');
+      expect(input).toHaveAttribute('aria-labelledby', 'combo-id--label');
+    });
+
+    it('updates `aria-describedby` when `Field.Hint` and `Field.Message` mount and unmount', () => {
+      const DynamicField = ({
+        showHint,
+        showMessage
+      }: {
+        showHint: boolean;
+        showMessage: boolean;
+      }) => (
+        <Field id="dyn">
+          <Field.Label>Fruit</Field.Label>
+          {showHint ? <Field.Hint>Hint</Field.Hint> : null}
+          <Combobox
+            inputProps={{ 'data-test-id': 'input' } as InputHTMLAttributes<HTMLInputElement>}
+          />
+          {showMessage ? <Field.Message>Message</Field.Message> : null}
+        </Field>
+      );
+      const { getByTestId, rerender } = render(
+        <DynamicField showHint={false} showMessage={false} />
+      );
+      const input = getByTestId('input');
+
+      expect(input).not.toHaveAttribute('aria-describedby');
+
+      rerender(<DynamicField showHint showMessage={false} />);
+      expect(input).toHaveAttribute('aria-describedby', 'dyn--hint');
+
+      rerender(<DynamicField showHint showMessage />);
+      expect(input).toHaveAttribute('aria-describedby', 'dyn--hint dyn--message');
+
+      rerender(<DynamicField showHint={false} showMessage />);
+      expect(input).toHaveAttribute('aria-describedby', 'dyn--message');
+
+      rerender(<DynamicField showHint={false} showMessage={false} />);
+      expect(input).not.toHaveAttribute('aria-describedby');
+    });
+
+    it('keeps `role="alert"` and wires the generated message id by default on `Field.Message`', () => {
+      const { container, getByRole } = render(
+        <Field id="msg-field">
+          <Field.Label>Fruit</Field.Label>
+          <Combobox />
+          <Field.Message>Default</Field.Message>
+        </Field>
+      );
+
+      fireEvent.focus(container.querySelector('[data-garden-id="dropdowns.combobox.trigger"]')!);
+
+      const message = getByRole('alert');
+      const combobox = getByRole('combobox', { name: 'Fruit' });
+
+      expect(message).toHaveAttribute('role', 'alert');
+      expect(message).toHaveAttribute('id', 'msg-field--message');
+      expect(combobox).toHaveAttribute('aria-describedby', 'msg-field--message');
+    });
+
+    it('honors custom `id` overrides on `Field.Message` while keeping `role="alert"`', () => {
+      const { getByRole } = render(
+        <Field id="msg-field">
+          <Field.Label>Fruit</Field.Label>
+          <Combobox />
+          <Field.Message id="custom-msg">Custom</Field.Message>
+        </Field>
+      );
+      const message = getByRole('alert');
+
+      expect(message).toHaveAttribute('id', 'custom-msg');
+      expect(message).toHaveAttribute('role', 'alert');
+    });
+
+    it('exports `ComboboxField` as a deprecated alias of `Field` and interoperates with `Field.Label`', () => {
+      expect(ComboboxField).toBe(Field);
+
+      const { container, getByTestId, getByRole } = render(
+        <ComboboxField data-test-id="field" id="alias">
+          <Field.Label data-test-id="label">Fruit</Field.Label>
+          <Combobox>
+            <Option value="Apple" />
+          </Combobox>
+        </ComboboxField>
+      );
+
+      fireEvent.focus(container.querySelector('[data-garden-id="dropdowns.combobox.trigger"]')!);
+
+      expect(getByTestId('field')).toHaveAttribute('data-garden-id', 'forms.field');
+      expect(getByTestId('label')).toHaveAttribute('data-garden-id', 'forms.input_label');
+      expect(getByRole('combobox', { name: 'Fruit' })).toHaveAttribute(
+        'aria-labelledby',
+        'alias--label'
+      );
+    });
+
+    it('renders matching label, input, hint and message attributes on the server', () => {
+      const html = renderToStaticMarkup(
+        <ThemeProvider>
+          <Field id="ssr">
+            <Field.Label>L</Field.Label>
+            <Field.Hint>H</Field.Hint>
+            <Combobox />
+            <Field.Message>M</Field.Message>
+          </Field>
+        </ThemeProvider>
+      );
+      const host = document.createElement('div');
+
+      host.innerHTML = html;
+
+      const label = host.querySelector('label');
+      const hint = host.querySelector('[data-garden-id="forms.input_hint"]');
+      const input = host.querySelector('input');
+      const message = host.querySelector('[data-garden-id="forms.input_message"]');
+
+      expect(label).toHaveAttribute('id', 'ssr--label');
+      expect(label).toHaveAttribute('for', 'ssr--input');
+      expect(input).toHaveAttribute('id', 'ssr--input');
+      expect(input).toHaveAttribute('aria-labelledby', 'ssr--label');
+      expect(input).not.toHaveAttribute('aria-describedby');
+      expect(hint).toHaveAttribute('id', 'ssr--hint');
+      expect(message).toHaveAttribute('id', 'ssr--message');
+      expect(message).toHaveAttribute('role', 'alert');
+    });
+  });
+
+  describe('accessible name', () => {
+    /*
+     * The editable input carries `hidden` until focus (in jsdom that hides it
+     * from `computeAccessibleName`). Focus the trigger first so `getByRole`
+     * computes the accessible name in editable mode too.
+     */
+    const revealEditableInput = (container: HTMLElement, isEditable: boolean) => {
+      if (isEditable) {
+        fireEvent.focus(container.querySelector('[data-garden-id="dropdowns.combobox.trigger"]')!);
+      }
+    };
+
+    const renderServerHost = (element: ReactElement) => {
+      const host = document.createElement('div');
+
+      host.innerHTML = renderToStaticMarkup(<ThemeProvider>{element}</ThemeProvider>);
+
+      return host;
+    };
+
+    it.each([
+      ['editable', true],
+      ['non-editable', false]
+    ] as const)(
+      'applies root `aria-label` to the focusable element when standalone (%s)',
+      (_mode, isEditable) => {
+        const { container, getByLabelText, getByRole, getByTestId } = render(
+          <Combobox data-test-id="combobox" isEditable={isEditable} aria-label="Fruit">
+            <Option value="Apple" />
+          </Combobox>
+        );
+
+        revealEditableInput(container, isEditable);
+
+        const combobox = getByRole('combobox', { name: 'Fruit' });
+        const wrapper = getByTestId('combobox');
+
+        expect(getByLabelText('Fruit')).toBe(combobox);
+        expect(combobox).toHaveAttribute('aria-label', 'Fruit');
+        expect(combobox).not.toHaveAttribute('aria-labelledby');
+        expect(wrapper).not.toHaveAttribute('aria-label');
+      }
+    );
+
+    it('forwards `inputProps["aria-label"]` to the trigger without naming the hidden input when non-editable', () => {
+      const { getAllByLabelText, getByRole, getByTestId } = render(
+        <Combobox
+          isEditable={false}
+          inputProps={
+            {
+              'aria-label': 'Fruit',
+              'data-test-id': 'hidden-input'
+            } as InputHTMLAttributes<HTMLInputElement>
+          }
+        >
+          <Option value="Apple" />
+        </Combobox>
+      );
+      const trigger = getByRole('combobox', { name: 'Fruit' });
+      const labelled = getAllByLabelText('Fruit');
+      const hiddenInput = getByTestId('hidden-input');
+
+      expect(labelled).toHaveLength(1);
+      expect(labelled[0]).toBe(trigger);
+      expect(trigger).toHaveAttribute('aria-label', 'Fruit');
+      expect(trigger).not.toHaveAttribute('aria-labelledby');
+      expect(hiddenInput.tagName).toBe('INPUT');
+      expect(hiddenInput).not.toHaveAttribute('aria-label');
+      expect(hiddenInput).not.toHaveAttribute('aria-labelledby');
+    });
+
+    it.each([
+      ['editable, root', true, 'root'],
+      ['non-editable, root', false, 'root'],
+      ['editable, inputProps', true, 'inputProps'],
+      ['non-editable, inputProps', false, 'inputProps']
+    ] as const)(
+      'keeps external `aria-labelledby` when standalone (%s)',
+      (_mode, isEditable, source) => {
+        const { container, getByLabelText, getByRole, getByTestId } = render(
+          <div>
+            <span id="ext-label">Fruit</span>
+            <Combobox
+              data-test-id="combobox"
+              isEditable={isEditable}
+              {...(source === 'root'
+                ? { 'aria-labelledby': 'ext-label' }
+                : { inputProps: { 'aria-labelledby': 'ext-label' } })}
+            >
+              <Option value="Apple" />
+            </Combobox>
+          </div>
+        );
+
+        revealEditableInput(container, isEditable);
+
+        const combobox = getByRole('combobox', { name: 'Fruit' });
+
+        expect(getByLabelText('Fruit')).toBe(combobox);
+        expect(combobox).toHaveAttribute('aria-labelledby', 'ext-label');
+        expect(getByTestId('combobox')).not.toHaveAttribute('aria-labelledby');
+      }
+    );
+
+    it.each([
+      ['editable', true],
+      ['non-editable', false]
+    ] as const)(
+      'gives `inputProps["aria-label"]` precedence over root `aria-label` (%s)',
+      (_mode, isEditable) => {
+        const { container, getByRole } = render(
+          <Combobox
+            isEditable={isEditable}
+            aria-label="Root"
+            inputProps={{ 'aria-label': 'Input' }}
+          >
+            <Option value="Apple" />
+          </Combobox>
+        );
+
+        revealEditableInput(container, isEditable);
+
+        expect(getByRole('combobox', { name: 'Input' })).toBeInTheDocument();
+      }
+    );
+
+    it.each([
+      ['editable', true],
+      ['non-editable', false]
+    ] as const)(
+      'resolves naming as a pair: `inputProps["aria-label"]` overrides root `aria-labelledby` (%s)',
+      (_mode, isEditable) => {
+        const { container, getByRole } = render(
+          <div>
+            <span id="root-label">Root</span>
+            <Combobox
+              isEditable={isEditable}
+              aria-labelledby="root-label"
+              inputProps={{ 'aria-label': 'Input' }}
+            >
+              <Option value="Apple" />
+            </Combobox>
+          </div>
+        );
+
+        revealEditableInput(container, isEditable);
+
+        const combobox = getByRole('combobox', { name: 'Input' });
+
+        expect(combobox).toHaveAttribute('aria-label', 'Input');
+        expect(combobox).not.toHaveAttribute('aria-labelledby');
+      }
+    );
+
+    it.each([
+      ['editable', true],
+      ['non-editable', false]
+    ] as const)(
+      'resolves naming as a pair: `inputProps["aria-labelledby"]` overrides root `aria-label` (%s)',
+      (_mode, isEditable) => {
+        const { container, getByRole } = render(
+          <div>
+            <span id="input-label">Input</span>
+            <Combobox
+              isEditable={isEditable}
+              aria-label="Root"
+              inputProps={{ 'aria-labelledby': 'input-label' }}
+            >
+              <Option value="Apple" />
+            </Combobox>
+          </div>
+        );
+
+        revealEditableInput(container, isEditable);
+
+        const combobox = getByRole('combobox', { name: 'Input' });
+
+        expect(combobox).toHaveAttribute('aria-labelledby', 'input-label');
+        expect(combobox).not.toHaveAttribute('aria-label');
+      }
+    );
+
+    it.each([
+      ['editable, visible label', true, false],
+      ['editable, hidden label', true, true],
+      ['non-editable, visible label', false, false],
+      ['non-editable, hidden label', false, true]
+    ] as const)(
+      'links `Field.Label` via `aria-labelledby` on client and server (%s)',
+      (_mode, isEditable, isLabelHidden) => {
+        const element = (
+          <Field id="named">
+            <Field.Label data-test-id="label" hidden={isLabelHidden}>
+              Fruit
+            </Field.Label>
+            <Combobox isEditable={isEditable}>
+              <Option value="Apple" />
+            </Combobox>
+          </Field>
+        );
+        const { container, getByLabelText, getByRole, getByTestId } = render(element);
+
+        revealEditableInput(container, isEditable);
+
+        const label = getByTestId('label');
+        const combobox = getByRole('combobox', { name: 'Fruit' });
+
+        expect(getByLabelText('Fruit')).toBe(combobox);
+        expect(combobox).toHaveAttribute('aria-labelledby', label.id);
+
+        const host = renderServerHost(element);
+        const serverLabel = host.querySelector('label');
+        const serverCombobox = host.querySelector('[role="combobox"]');
+
+        expect(serverCombobox).toHaveAttribute('aria-labelledby', serverLabel?.id);
+      }
+    );
+
+    it.each([
+      ['editable', true],
+      ['non-editable', false]
+    ] as const)(
+      'omits `aria-labelledby` on client and server when `Field` has no label and `aria-label` is set (%s)',
+      (_mode, isEditable) => {
+        const element = (
+          <Field id="no-label">
+            <Combobox isEditable={isEditable} aria-label="Fruit">
+              <Option value="Apple" />
+            </Combobox>
+          </Field>
+        );
+        const { container, getByRole } = render(element);
+
+        revealEditableInput(container, isEditable);
+
+        const combobox = getByRole('combobox', { name: 'Fruit' });
+
+        expect(combobox).toHaveAttribute('aria-label', 'Fruit');
+        expect(combobox).not.toHaveAttribute('aria-labelledby');
+
+        const host = renderServerHost(element);
+        const serverCombobox = host.querySelector('[role="combobox"]');
+
+        expect(serverCombobox).toHaveAttribute('aria-label', 'Fruit');
+        expect(serverCombobox).not.toHaveAttribute('aria-labelledby');
+      }
+    );
+
+    it.each([
+      ['editable', true],
+      ['non-editable', false]
+    ] as const)(
+      'uses `aria-label` on the server and lets `Field.Label` win after mount (%s)',
+      (_mode, isEditable) => {
+        const element = (
+          <Field id="both">
+            <Field.Label>Fruit</Field.Label>
+            <Combobox isEditable={isEditable} aria-label="Other">
+              <Option value="Apple" />
+            </Combobox>
+          </Field>
+        );
+        const host = renderServerHost(element);
+        const serverCombobox = host.querySelector('[role="combobox"]');
+
+        expect(serverCombobox).toHaveAttribute('aria-label', 'Other');
+        expect(serverCombobox).not.toHaveAttribute('aria-labelledby');
+
+        const { container, getByRole } = render(element);
+
+        revealEditableInput(container, isEditable);
+
+        expect(getByRole('combobox', { name: 'Fruit' })).toHaveAttribute(
+          'aria-labelledby',
+          'both--label'
+        );
+      }
+    );
+
+    it('preserves the accessible name when toggling `isEditable`', () => {
+      const { container, getByRole, rerender } = render(
+        <Combobox isEditable aria-label="Fruit">
+          <Option value="Apple" />
+        </Combobox>
+      );
+
+      revealEditableInput(container, true);
+      expect(getByRole('combobox', { name: 'Fruit' }).tagName).toBe('INPUT');
+
+      rerender(
+        <Combobox isEditable={false} aria-label="Fruit">
+          <Option value="Apple" />
+        </Combobox>
+      );
+
+      expect(getByRole('combobox', { name: 'Fruit' }).tagName).toBe('DIV');
+
+      rerender(
+        <Combobox isEditable aria-label="Fruit">
+          <Option value="Apple" />
+        </Combobox>
+      );
+
+      revealEditableInput(container, true);
+      expect(getByRole('combobox', { name: 'Fruit' }).tagName).toBe('INPUT');
+    });
+
+    /* mirrors the NODE_ENV save/restore pattern in TabList.test.tsx / Actions.test.tsx */
+    describe('development warning', () => {
+      const WARNING =
+        'Warning: <Combobox> has no accessible name. Render a <Field.Label> (it can be `hidden`) or pass `aria-label` or `aria-labelledby`.';
+      const environment = process.env.NODE_ENV;
+      const consoleWarning = console.warn;
+
+      const getNameWarnings = (spy: { mock: { calls: unknown[][] } }) =>
+        spy.mock.calls.filter(args => String(args[0]).includes('has no accessible name'));
+
+      beforeEach(() => {
+        process.env.NODE_ENV = 'development';
+        console.warn = vi.fn();
+      });
+
+      afterEach(() => {
+        process.env.NODE_ENV = environment;
+        console.warn = consoleWarning;
+      });
+
+      it.each([
+        ['standalone editable', <Combobox key="1" />],
+        ['standalone non-editable', <Combobox key="2" isEditable={false} />],
+        [
+          'standalone with listboxAriaLabel only',
+          <Combobox key="3" isEditable={false} listboxAriaLabel="Fruit" />
+        ],
+        [
+          'Field without a label',
+          <Field key="4">
+            <Combobox isEditable={false} />
+          </Field>
+        ],
+        [
+          'Field with an empty Field.Label',
+          <Field key="5">
+            <Field.Label />
+            <Combobox isEditable={false} />
+          </Field>
+        ],
+        [
+          'labelled Field with missing aria-labelledby',
+          <Field key="6">
+            <Field.Label>Fruit</Field.Label>
+            <Combobox isEditable={false} aria-labelledby="missing" />
+          </Field>
+        ]
+      ] as const)('warns once for an unnamed combobox (%s)', (_label, element) => {
+        const spy = vi.spyOn(console, 'warn');
+
+        render(element);
+
+        const warnings = getNameWarnings(spy);
+
+        expect(warnings).toHaveLength(1);
+        expect(warnings[0]![0]).toBe(WARNING);
+      });
+
+      it.each([
+        ['standalone editable with root aria-label', <Combobox key="1" aria-label="Fruit" />],
+        [
+          'standalone non-editable with root aria-label',
+          <Combobox key="2" isEditable={false} aria-label="Fruit" />
+        ],
+        [
+          'standalone non-editable with inputProps aria-label',
+          <Combobox key="3" isEditable={false} inputProps={{ 'aria-label': 'Fruit' }} />
+        ],
+        [
+          'standalone with external aria-labelledby',
+          <div key="4">
+            <span id="warn-ext">Fruit</span>
+            <Combobox isEditable={false} aria-labelledby="warn-ext" />
+          </div>
+        ],
+        [
+          'Field with visible label',
+          <Field key="5">
+            <Field.Label>Fruit</Field.Label>
+            <Combobox />
+          </Field>
+        ],
+        [
+          'Field with hidden label',
+          <Field key="6">
+            <Field.Label hidden>Fruit</Field.Label>
+            <Combobox isEditable={false} />
+          </Field>
+        ],
+        [
+          'Field with custom Combobox id',
+          <Field key="7">
+            <Field.Label>Fruit</Field.Label>
+            <Combobox id="custom" isEditable={false} />
+          </Field>
+        ],
+        [
+          'Field with label rendered after Combobox',
+          <Field key="8">
+            <Combobox isEditable={false} />
+            <Field.Label>Fruit</Field.Label>
+          </Field>
+        ],
+        [
+          'outer Field label referenced through inputProps',
+          <Field key="9">
+            <Field.Label id="outer-label" htmlFor="choice">
+              Fruit
+            </Field.Label>
+            <Field>
+              <Combobox
+                isMultiselectable
+                isAutocomplete
+                inputProps={{ id: 'choice', 'aria-labelledby': 'outer-label' }}
+              />
+            </Field>
+          </Field>
+        ],
+        [
+          'standalone with aria-labelledby pointing at element named by aria-label',
+          <div key="10">
+            <svg aria-label="Fruit" id="warn-aria-label" />
+            <Combobox isEditable={false} aria-labelledby="warn-aria-label" />
+          </div>
+        ]
+      ] as const)('does not warn when named (%s)', (_label, element) => {
+        const spy = vi.spyOn(console, 'warn');
+
+        render(element);
+
+        expect(getNameWarnings(spy)).toHaveLength(0);
+      });
+
+      it('does not warn under NODE_ENV=test', () => {
+        process.env.NODE_ENV = 'test';
+        const spy = vi.spyOn(console, 'warn');
+
+        render(<Combobox isEditable={false} />);
+
+        expect(getNameWarnings(spy)).toHaveLength(0);
+      });
+
+      it('does not warn during server rendering', () => {
+        const spy = vi.spyOn(console, 'warn');
+
+        renderToStaticMarkup(
+          <ThemeProvider>
+            <Combobox isEditable={false} />
+          </ThemeProvider>
+        );
+
+        expect(getNameWarnings(spy)).toHaveLength(0);
+      });
+
+      it('warns only once when `isEditable` toggles', () => {
+        const spy = vi.spyOn(console, 'warn');
+        const { rerender } = render(<Combobox isEditable />);
+
+        rerender(<Combobox isEditable={false} />);
+        rerender(<Combobox isEditable />);
+
+        expect(getNameWarnings(spy)).toHaveLength(1);
+      });
     });
   });
 });

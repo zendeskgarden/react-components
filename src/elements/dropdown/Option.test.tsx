@@ -13,8 +13,8 @@ import { render } from '../../test/render';
 import PALETTE from '../../theming/elements/palette';
 import { IOptionProps } from '../../types/elements';
 import { StyledOption } from '../../views/dropdown/StyledOption';
+import { Field } from '../form/Field';
 import { Combobox } from './Combobox';
-import { Field } from './Field';
 import { Option } from './Option';
 
 interface ITestOptionProps extends Partial<IOptionProps> {
