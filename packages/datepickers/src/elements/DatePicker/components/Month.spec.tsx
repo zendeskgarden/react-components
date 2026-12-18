@@ -111,28 +111,6 @@ describe('Month', () => {
       }
     );
 
-    it('describes each real day cell as a selectable cell', async () => {
-      const { getAllByRole, getByRole } = render(<Example value={DEFAULT_DATE} />);
-
-      await user.click(getByRole('button', { name: CHOOSE_DATE }));
-
-      getAllByRole('gridcell').forEach(day => {
-        expect(day).toHaveAttribute('aria-roledescription', 'selectable cell');
-      });
-    });
-
-    it('accepts a custom selectableCellRoleDescription', async () => {
-      const { getAllByRole, getByRole } = render(
-        <Example value={DEFAULT_DATE} selectableCellRoleDescription="cellule sélectionnable" />
-      );
-
-      await user.click(getByRole('button', { name: CHOOSE_DATE }));
-
-      getAllByRole('gridcell').forEach(day => {
-        expect(day).toHaveAttribute('aria-roledescription', 'cellule sélectionnable');
-      });
-    });
-
     it('displays "Sun" as default first day of week', async () => {
       const { getAllByRole, getByRole } = render(<Example value={DEFAULT_DATE} />);
 

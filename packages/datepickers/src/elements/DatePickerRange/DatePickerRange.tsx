@@ -42,7 +42,6 @@ const DatePickerRangeComponent = (props: PropsWithChildren<IDatePickerRangeProps
     inRangeLabel,
     startOfRangeLabel,
     endOfRangeLabel,
-    selectableCellRoleDescription,
     children
   } = props;
 
@@ -84,8 +83,7 @@ const DatePickerRangeComponent = (props: PropsWithChildren<IDatePickerRangeProps
       toolbarLabel,
       inRangeLabel,
       startOfRangeLabel,
-      endOfRangeLabel,
-      selectableCellRoleDescription
+      endOfRangeLabel
     }),
     [
       datePickerRange,
@@ -103,8 +101,7 @@ const DatePickerRangeComponent = (props: PropsWithChildren<IDatePickerRangeProps
       toolbarLabel,
       inRangeLabel,
       startOfRangeLabel,
-      endOfRangeLabel,
-      selectableCellRoleDescription
+      endOfRangeLabel
     ]
   );
 
@@ -132,8 +129,7 @@ DatePickerRangeComponent.propTypes = {
   toolbarLabel: PropTypes.string,
   inRangeLabel: PropTypes.string,
   startOfRangeLabel: PropTypes.string,
-  endOfRangeLabel: PropTypes.string,
-  selectableCellRoleDescription: PropTypes.string
+  endOfRangeLabel: PropTypes.string
 };
 
 export const DatePickerRange = DatePickerRangeComponent as typeof DatePickerRangeComponent & {

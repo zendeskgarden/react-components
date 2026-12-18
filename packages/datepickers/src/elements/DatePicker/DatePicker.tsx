@@ -48,7 +48,6 @@ export const DatePicker = forwardRef<HTMLDivElement, IDatePickerProps>((props, c
     previousYearLabel,
     nextYearLabel,
     toolbarLabel,
-    selectableCellRoleDescription,
     onValueSettled,
     ...menuProps
   } = props;
@@ -125,7 +124,6 @@ export const DatePicker = forwardRef<HTMLDivElement, IDatePickerProps>((props, c
           previousYearLabel={previousYearLabel}
           nextYearLabel={nextYearLabel}
           toolbarLabel={toolbarLabel}
-          selectableCellRoleDescription={selectableCellRoleDescription}
         />
       </Dialog>
     </DatePickerContext.Provider>
@@ -156,6 +154,5 @@ DatePicker.propTypes = {
   nextMonthLabel: PropTypes.oneOfType([PropTypes.string, PropTypes.func]),
   previousYearLabel: PropTypes.oneOfType([PropTypes.string, PropTypes.func]),
   nextYearLabel: PropTypes.oneOfType([PropTypes.string, PropTypes.func]),
-  toolbarLabel: PropTypes.string,
-  selectableCellRoleDescription: PropTypes.string
+  toolbarLabel: PropTypes.string
 };

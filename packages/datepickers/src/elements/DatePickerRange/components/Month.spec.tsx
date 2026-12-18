@@ -189,34 +189,6 @@ describe('Month', () => {
       );
     });
 
-    it('describes each real day cell as a selectable cell', () => {
-      const { getAllByRole } = render(
-        <Example startValue={DEFAULT_START_VALUE} endValue={DEFAULT_END_VALUE} />
-      );
-
-      const grids = getAllByRole('grid');
-
-      [...getDays(grids[0]), ...getDays(grids[1])].forEach(day => {
-        expect(day).toHaveAttribute('aria-roledescription', 'selectable cell');
-      });
-    });
-
-    it('accepts a custom selectableCellRoleDescription', () => {
-      const { getAllByRole } = render(
-        <Example
-          startValue={DEFAULT_START_VALUE}
-          endValue={DEFAULT_END_VALUE}
-          selectableCellRoleDescription="cellule sélectionnable"
-        />
-      );
-
-      const grids = getAllByRole('grid');
-
-      [...getDays(grids[0]), ...getDays(grids[1])].forEach(day => {
-        expect(day).toHaveAttribute('aria-roledescription', 'cellule sélectionnable');
-      });
-    });
-
     it('renders aria-selected on every real day cell, true only for the committed start/end values', () => {
       const { getAllByRole } = render(
         <Example startValue={DEFAULT_START_VALUE} endValue={DEFAULT_END_VALUE} />

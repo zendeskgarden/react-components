@@ -25,8 +25,7 @@ export const Calendar = forwardRef<HTMLDivElement, IDatePickerCalendarProps>(
       nextMonthLabel,
       previousYearLabel,
       nextYearLabel,
-      toolbarLabel,
-      selectableCellRoleDescription
+      toolbarLabel
     },
     ref
   ) => {
@@ -67,7 +66,6 @@ export const Calendar = forwardRef<HTMLDivElement, IDatePickerCalendarProps>(
           isCompact={isCompact}
           locale={locale}
           weekStartsOn={weekStartsOn}
-          selectableCellRoleDescription={selectableCellRoleDescription}
         />
       </StyledCalendarGrid>
     );
