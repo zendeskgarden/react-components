@@ -1,0 +1,254 @@
+/**
+ * Copyright Zendesk, Inc.
+ *
+ * Use of this source code is governed under the Apache License, Version 2.0
+ * found at http://www.apache.org/licenses/LICENSE-2.0.
+ */
+
+import React from 'react';
+import userEvent from '@testing-library/user-event';
+import { fireEvent, render } from 'garden-test-utils';
+import { DEFAULT_THEME } from '@zendeskgarden/react-theming';
+import { Input } from '@zendeskgarden/react-forms';
+import { DatePickerRange } from '../DatePickerRange';
+
+jest.useFakeTimers();
+
+describe('DatePickerRange.EndGroup', () => {
+  const user = userEvent.setup({ delay: null });
+
+  const renderInContent = ({
+    isEdgeToEdge,
+    start = {},
+    end = {}
+  }: {
+    isEdgeToEdge?: boolean;
+    start?: React.ComponentProps<typeof Input>;
+    end?: React.ComponentProps<typeof Input>;
+  } = {}) =>
+    render(
+      <DatePickerRange>
+        <DatePickerRange.Content isEdgeToEdge={isEdgeToEdge}>
+          <DatePickerRange.StartGroup data-test-id="start-group">
+            <DatePickerRange.Start>
+              <Input {...start} />
+            </DatePickerRange.Start>
+          </DatePickerRange.StartGroup>
+          <DatePickerRange.EndGroup data-test-id="end-group">
+            <DatePickerRange.End>
+              <Input {...end} />
+            </DatePickerRange.End>
+          </DatePickerRange.EndGroup>
+        </DatePickerRange.Content>
+      </DatePickerRange>
+    );
+
+  const renderOutsideContent = () =>
+    render(
+      <DatePickerRange>
+        <DatePickerRange.StartGroup data-test-id="start-group">
+          <DatePickerRange.Start>
+            <Input />
+          </DatePickerRange.Start>
+        </DatePickerRange.StartGroup>
+        <DatePickerRange.EndGroup data-test-id="end-group">
+          <DatePickerRange.End>
+            <Input />
+          </DatePickerRange.End>
+        </DatePickerRange.EndGroup>
+      </DatePickerRange>
+    );
+
+  it('focuses the end input when its own wrapper is clicked, not just the input itself', () => {
+    const { container, getByTestId } = render(
+      <DatePickerRange>
+        <DatePickerRange.Start>
+          <input data-test-id="start" />
+        </DatePickerRange.Start>
+        <DatePickerRange.EndGroup>
+          <DatePickerRange.End>
+            <input data-test-id="end" />
+          </DatePickerRange.End>
+          <DatePickerRange.Trigger toggleCalendarLabel="Choose end date" />
+        </DatePickerRange.EndGroup>
+      </DatePickerRange>
+    );
+
+    const group = container.querySelector("[data-garden-id='forms.input_group']");
+
+    fireEvent.click(group!);
+
+    expect(getByTestId('end')).toHaveFocus();
+  });
+
+  it('also opens the dialog when clicked, if one is composed', async () => {
+    const { getByRole, getByTestId } = render(
+      <DatePickerRange>
+        <DatePickerRange.Start>
+          <input data-test-id="start" />
+        </DatePickerRange.Start>
+        <DatePickerRange.EndGroup data-test-id="end-group">
+          <DatePickerRange.End>
+            <input data-test-id="end" />
+          </DatePickerRange.End>
+          <DatePickerRange.Trigger toggleCalendarLabel="Choose end date" />
+        </DatePickerRange.EndGroup>
+        <DatePickerRange.Dialog>
+          <DatePickerRange.Calendar />
+        </DatePickerRange.Dialog>
+      </DatePickerRange>
+    );
+
+    await user.click(getByTestId('end-group'));
+
+    expect(getByRole('dialog', { hidden: true })).toHaveAttribute('data-test-open', 'true');
+  });
+
+  describe('when joined edge to edge in Content', () => {
+    it('zeroes its leading corner radius, so it shares one border with the preceding StartGroup', () => {
+      const { getByTestId } = renderInContent({ isEdgeToEdge: true });
+
+      expect(getByTestId('end-group')).toHaveStyleRule('border-start-start-radius', '0', {
+        modifier: '&&'
+      });
+      expect(getByTestId('end-group')).toHaveStyleRule('border-end-start-radius', '0', {
+        modifier: '&&'
+      });
+    });
+
+    it('overlaps the preceding StartGroup by one border width, so the two share a single visible border', () => {
+      const { getByTestId } = renderInContent({ isEdgeToEdge: true });
+
+      expect(getByTestId('end-group')).toHaveStyleRule(
+        'margin-inline-start',
+        `-${DEFAULT_THEME.borderWidths.sm}`,
+        { modifier: '&&' }
+      );
+    });
+
+    it('declares its z-index once, from a level it sets at rest to its validation level and each state changes', () => {
+      const { getByTestId } = renderInContent({ isEdgeToEdge: true });
+
+      expect(getByTestId('end-group')).toHaveStyleRule(
+        '--zd-joined-group-z-index',
+        'var(--zd-input-group-validation-z-index, 0)',
+        { modifier: '&&' }
+      );
+      expect(getByTestId('end-group')).toHaveStyleRule(
+        'z-index',
+        'var(--zd-joined-group-z-index)',
+        {
+          modifier: '&&'
+        }
+      );
+    });
+
+    it.each(['success', 'warning', 'error'] as const)(
+      'sits above StartGroup at rest when only this field shows %s validation, so StartGroup does not cover its colored border',
+      validation => {
+        const { getByTestId } = renderInContent({ isEdgeToEdge: true, end: { validation } });
+
+        expect(getByTestId('end-group')).toHaveStyleRule(
+          '--zd-input-group-validation-z-index',
+          '1'
+        );
+        expect(getByTestId('start-group')).not.toHaveStyleRule(
+          '--zd-input-group-validation-z-index',
+          expect.any(String)
+        );
+      }
+    );
+
+    it.each([
+      [
+        'z-index 0.25s ease-in-out',
+        'so stacking changes on the same schedule as its border colors, like StyledTextInput'
+      ],
+      ['border-color 0.25s ease-in-out', "keeping forms' own unified-group transition"],
+      ['box-shadow 0.1s ease-in-out', "keeping forms' own unified-group transition"]
+    ])('transitions %s, %s', transition => {
+      const { getByTestId } = renderInContent({ isEdgeToEdge: true });
+
+      expect(getByTestId('end-group')).toHaveStyleRule(
+        'transition',
+        expect.stringContaining(transition),
+        { modifier: '&&' }
+      );
+    });
+
+    it('rises on hover above an abutting group, even a validated one, as InputGroup lifts a hovered item over a validated input', () => {
+      const { getByTestId } = renderInContent({ isEdgeToEdge: true });
+
+      expect(getByTestId('end-group')).toHaveStyleRule('--zd-joined-group-z-index', '2', {
+        modifier: '&&:hover'
+      });
+    });
+
+    it('rises above a hovered neighbor on focus-within, so a focused border is never re-covered by a merely-hovered one', () => {
+      const { getByTestId } = renderInContent({ isEdgeToEdge: true });
+
+      expect(getByTestId('end-group')).toHaveStyleRule('--zd-joined-group-z-index', '3', {
+        modifier: '&&:focus-within'
+      });
+    });
+
+    it('drops below an enabled StartGroup while disabled, even with validation or on hover, within the stacking context of Content', () => {
+      const { getByTestId } = renderInContent({
+        isEdgeToEdge: true,
+        end: { validation: 'error', disabled: true }
+      });
+
+      expect(getByTestId('end-group')).toHaveStyleRule('--zd-joined-group-z-index', '-1', {
+        modifier: '&&:has(input:disabled)'
+      });
+    });
+  });
+
+  describe.each([
+    ['outside Content', renderOutsideContent],
+    ['in Content without isEdgeToEdge', () => renderInContent()]
+  ])('when not joined (%s)', (_, renderUnjoined) => {
+    it('applies no join overrides', () => {
+      const { getByTestId } = renderUnjoined();
+      const group = getByTestId('end-group');
+
+      expect(group).not.toHaveStyleRule('border-start-start-radius', '0', { modifier: '&&' });
+      expect(group).not.toHaveStyleRule('border-end-start-radius', '0', { modifier: '&&' });
+      expect(group).not.toHaveStyleRule('margin-inline-start', expect.any(String), {
+        modifier: '&&'
+      });
+    });
+
+    it('sets no z-index, so it never needs a stacking context', () => {
+      const { getByTestId } = renderUnjoined();
+      const group = getByTestId('end-group');
+
+      expect(group).not.toHaveStyleRule('z-index', expect.any(String), { modifier: '&&' });
+      expect(group).not.toHaveStyleRule('transition', expect.any(String), { modifier: '&&' });
+
+      ['&&:hover', '&&:focus-within', '&&:has(input:disabled)'].forEach(modifier => {
+        expect(group).not.toHaveStyleRule('--zd-joined-group-z-index', expect.any(String), {
+          modifier
+        });
+      });
+    });
+  });
+
+  it('forwards a ref to its own DOM node', () => {
+    const ref = React.createRef<HTMLDivElement>();
+    const { getByTestId } = render(
+      <DatePickerRange>
+        <DatePickerRange.Start>
+          <input data-test-id="start" />
+        </DatePickerRange.Start>
+        <DatePickerRange.EndGroup ref={ref} data-test-id="end-group">
+          <DatePickerRange.End>
+            <input data-test-id="end" />
+          </DatePickerRange.End>
+        </DatePickerRange.EndGroup>
+      </DatePickerRange>
+    );
+
+    expect(ref.current).toBe(getByTestId('end-group'));
+  });
+});

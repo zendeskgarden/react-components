@@ -5,84 +5,58 @@
  * found at http://www.apache.org/licenses/LICENSE-2.0.
  */
 
-import React, { PropsWithChildren, HTMLAttributes, useCallback } from 'react';
-import { KEYS, composeEventHandlers } from '@zendeskgarden/container-utilities';
-import { isValid } from 'date-fns/isValid';
-import { isSameDay } from 'date-fns/isSameDay';
-import { parseInputValue } from '../utils/date-picker-range-reducer';
+import React, { PropsWithChildren, HTMLAttributes, Ref, cloneElement, useEffect } from 'react';
+import { mergeRefs } from 'react-merge-refs';
+import { ClearableInput } from '@zendeskgarden/react-forms';
 import useDatePickerContext from '../utils/useDatePickerRangeContext';
 
-export const End = (props: PropsWithChildren<HTMLAttributes<HTMLInputElement>>) => {
-  const { state, dispatch, onChange, startValue, endValue, endInputRef, customParseDate } =
+/**
+ * Renders no wrapper of its own, so the child composes as a true, direct
+ * child of whatever the consumer wraps it in (e.g. `InputGroup`). A
+ * `ClearableInput`'s clear button stays part of the field through its
+ * `aria-controls`, however the `ClearableInput` is wrapped or styled. Only a
+ * direct `ClearableInput` child also receives `endReferenceRef`, merged into
+ * its own `wrapperRef`, so the dialog floats relative to its visible box; any
+ * other child (e.g. `Input`, `MediaInput`) would pass it on to its DOM input.
+ */
+export const End = ({ children }: PropsWithChildren<HTMLAttributes<HTMLInputElement>>) => {
+  const { hasDialog, registerFieldState, getEndInputProps, endReferenceRef, getFieldTriggerProps } =
     useDatePickerContext();
 
-  const onChangeCallback = useCallback(
-    (e: React.ChangeEvent<HTMLInputElement>) => {
-      dispatch({ type: 'END_INPUT_ONCHANGE', value: e.target.value });
+  const childElement = React.Children.only(
+    children as React.ReactElement & React.RefAttributes<HTMLInputElement>
+  );
+  const { disabled, readOnly, required } = childElement.props;
 
-      (props.children as any).props.onChange && (props.children as any).props.onChange(e);
-    },
-    [dispatch, props.children]
+  useEffect(
+    () =>
+      registerFieldState('end', {
+        disabled: !!disabled,
+        readOnly: !!readOnly,
+        required: !!required
+      }),
+    [registerFieldState, disabled, readOnly, required]
   );
 
-  const onFocusCallback = useCallback(
-    (e: React.FocusEvent<HTMLInputElement>) => {
-      dispatch({ type: 'END_FOCUS' });
+  let inputProps: Record<string, unknown> = getEndInputProps(childElement.props);
 
-      (props.children as any).props.onFocus && (props.children as any).props.onFocus(e);
-    },
-    [dispatch, props.children]
-  );
+  inputProps = {
+    ...inputProps,
+    ref: mergeRefs([inputProps.ref as Ref<HTMLInputElement>, childElement.ref ?? null])
+  };
 
-  const handleBlur = useCallback(() => {
-    dispatch({ type: 'END_BLUR' });
-    let parsedDate;
+  if (childElement.type === ClearableInput) {
+    inputProps = {
+      ...inputProps,
+      wrapperRef: mergeRefs([endReferenceRef, childElement.props.wrapperRef ?? null])
+    };
+  }
 
-    if (customParseDate) {
-      parsedDate = customParseDate(state.endInputValue);
-    } else {
-      parsedDate = parseInputValue({
-        inputValue: state.endInputValue
-      });
-    }
+  if (hasDialog) {
+    inputProps = getFieldTriggerProps(inputProps);
+  }
 
-    if (onChange && parsedDate && isValid(parsedDate) && !isSameDay(parsedDate, endValue!)) {
-      onChange && onChange({ startValue, endValue: parsedDate });
-    }
-  }, [dispatch, onChange, startValue, endValue, customParseDate, state.endInputValue]);
-
-  const onKeydownCallback = useCallback(
-    (e: React.KeyboardEvent<HTMLInputElement>) => {
-      if (e.key === KEYS.ENTER) {
-        handleBlur();
-
-        e.preventDefault();
-      }
-
-      (props.children as any).props.onKeyDown && (props.children as any).props.onKeyDown(e);
-    },
-    [handleBlur, props.children]
-  );
-
-  const onBlurCallback = useCallback(
-    (e: React.FocusEvent<HTMLInputElement>) => {
-      handleBlur();
-
-      (props.children as any).props.onBlur && (props.children as any).props.onBlur(e);
-    },
-    [handleBlur, props.children]
-  );
-
-  const childElement = React.Children.only(props.children as React.ReactElement);
-
-  return React.cloneElement(childElement, {
-    value: state.endInputValue || '',
-    ref: endInputRef,
-    onChange: composeEventHandlers(childElement.props.onChange, onChangeCallback),
-    onFocus: composeEventHandlers(childElement.props.onFocus, onFocusCallback),
-    onKeyDown: composeEventHandlers(childElement.props.onKeyDown, onKeydownCallback),
-    onBlur: composeEventHandlers(childElement.props.onBlur, onBlurCallback)
-  });
+  return cloneElement(childElement, inputProps);
 };
 
 End.displayName = 'DatePickerRange.End';

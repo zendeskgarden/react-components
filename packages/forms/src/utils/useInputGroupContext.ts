@@ -13,6 +13,12 @@ type InputGroupValidationId = object;
 interface IInputGroupContext {
   isCompact?: boolean;
   isUnified?: boolean;
+  /**
+   * The id of the `Field` label this group is labelled by, if any. A nested group labelled
+   * by the same label leaves out its own `role` and `aria-labelledby`, so the name isn't
+   * announced twice.
+   */
+  labelId?: string;
   /** Registers a child Input's validation with the nearest unified group. */
   registerValidation: (id: InputGroupValidationId, validation?: Validation) => void;
 }
