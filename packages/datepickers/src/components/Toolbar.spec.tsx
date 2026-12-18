@@ -11,6 +11,7 @@ import { act, render, renderRtl, fireEvent } from 'garden-test-utils';
 import { KEYS } from '@zendeskgarden/container-utilities';
 import { Toolbar } from './Toolbar';
 import { IToolbarProps } from '../types';
+import type { DatePickerToolbarLabel } from '..';
 
 const DEFAULT_PREVIEW_DATE = new Date(2019, 1, 5);
 
@@ -103,9 +104,9 @@ describe('Toolbar', () => {
   ])(
     'calls a consumer-provided function "%s" with the target date and its formatted month/year, using its return value as the label',
     (labelProp, expectedDate, expectedFormatted) => {
-      const labelFn = jest.fn(
-        (date: Date, formattedMonthYear: string) => `Custom: ${formattedMonthYear}`
-      );
+      const label: Exclude<DatePickerToolbarLabel, string> = (date, formattedMonthYear) =>
+        `Custom: ${formattedMonthYear}`;
+      const labelFn = jest.fn(label);
 
       const { getByRole } = renderToolbar({ [labelProp]: labelFn });
 

@@ -127,13 +127,13 @@ export interface IDatePickerProps extends Omit<HTMLAttributes<HTMLDivElement>, '
   /** Provides a customized/translated label for the calendar trigger button - or, with `hasTrigger={false}`, for the calendar dialog itself **/
   toggleCalendarLabel?: string;
   /** Provides a customized/translated label for the previous month button, optionally as a function of the target date and its formatted "month year" **/
-  previousMonthLabel?: ToolbarDateLabel;
+  previousMonthLabel?: DatePickerToolbarLabel;
   /** Provides a customized/translated label for the next month button, optionally as a function of the target date and its formatted "month year" **/
-  nextMonthLabel?: ToolbarDateLabel;
+  nextMonthLabel?: DatePickerToolbarLabel;
   /** Provides a customized/translated label for the previous year button, optionally as a function of the target date and its formatted "month year" **/
-  previousYearLabel?: ToolbarDateLabel;
+  previousYearLabel?: DatePickerToolbarLabel;
   /** Provides a customized/translated label for the next year button, optionally as a function of the target date and its formatted "month year" **/
-  nextYearLabel?: ToolbarDateLabel;
+  nextYearLabel?: DatePickerToolbarLabel;
   /** Provides a customized/translated accessible name for the header's month/year navigation toolbar **/
   toolbarLabel?: string;
   /** @ignore ReactNode override **/
@@ -401,10 +401,10 @@ export interface IDatePickerCalendarProps extends Omit<HTMLAttributes<HTMLDivEle
   isCompact?: boolean;
   locale?: string;
   weekStartsOn?: DateFnsIndex;
-  previousMonthLabel?: ToolbarDateLabel;
-  nextMonthLabel?: ToolbarDateLabel;
-  previousYearLabel?: ToolbarDateLabel;
-  nextYearLabel?: ToolbarDateLabel;
+  previousMonthLabel?: DatePickerToolbarLabel;
+  nextMonthLabel?: DatePickerToolbarLabel;
+  previousYearLabel?: DatePickerToolbarLabel;
+  nextYearLabel?: DatePickerToolbarLabel;
   toolbarLabel?: string;
 }
 
@@ -476,16 +476,16 @@ export interface ICalendarButtonProps extends ButtonHTMLAttributes<HTMLButtonEle
 }
 
 /** Called with the paddle's target date and that date's formatted "month year" (e.g. "September 2025"), to build the full label. */
-export type ToolbarDateLabel = string | ((date: Date, formattedMonthYear: string) => string);
+export type DatePickerToolbarLabel = string | ((date: Date, formattedMonthYear: string) => string);
 
 export interface IToolbarProps {
   previewDate: Date;
   locale?: string;
   isCompact?: boolean;
-  previousMonthLabel?: ToolbarDateLabel;
-  nextMonthLabel?: ToolbarDateLabel;
-  previousYearLabel?: ToolbarDateLabel;
-  nextYearLabel?: ToolbarDateLabel;
+  previousMonthLabel?: DatePickerToolbarLabel;
+  nextMonthLabel?: DatePickerToolbarLabel;
+  previousYearLabel?: DatePickerToolbarLabel;
+  nextYearLabel?: DatePickerToolbarLabel;
   toolbarLabel?: string;
   /** Disables every paddle, e.g. for a calendar whose fields are all disabled. */
   isDisabled?: boolean;

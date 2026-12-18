@@ -11,11 +11,11 @@ export { DatePickerRange } from './elements/DatePickerRange/DatePickerRange';
 export type {
   DatePickerInvalidReason,
   DatePickerRangeInvalidReason,
+  DatePickerToolbarLabel,
   IDatePickerProps,
   IDatePickerRangeDialogProps,
   IDatePickerRangeProps,
   IDatePickerRangeTriggerProps,
   IDatePickerRangeValueSettledResult,
-  IDatePickerValueSettledResult,
-  ToolbarDateLabel
+  IDatePickerValueSettledResult
 } from './types';

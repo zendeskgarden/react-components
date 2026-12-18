@@ -14,7 +14,7 @@ import { addMonths } from 'date-fns/addMonths';
 import { subYears } from 'date-fns/subYears';
 import { addYears } from 'date-fns/addYears';
 import { StyledCalendarToolbar, StyledHeaderPaddle } from '../styled';
-import { IToolbarProps, ToolbarDateLabel } from '../types';
+import { IToolbarProps, DatePickerToolbarLabel } from '../types';
 import { formatMonthHeading } from '../utils/calendar-utils';
 
 import ChevronLeftStrokeIcon from '@zendeskgarden/svg-icons/src/16/chevron-left-stroke.svg';
@@ -31,7 +31,7 @@ type Paddle = 'previousYear' | 'previousMonth' | 'nextMonth' | 'nextYear';
  * date appended.
  */
 function resolveDateAriaLabel(
-  label: ToolbarDateLabel | undefined,
+  label: DatePickerToolbarLabel | undefined,
   defaultText: string,
   date: Date,
   formattedMonthYear: string
