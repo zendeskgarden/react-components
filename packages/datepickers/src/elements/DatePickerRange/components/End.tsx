@@ -5,44 +5,23 @@
  * found at http://www.apache.org/licenses/LICENSE-2.0.
  */
 
-import React, {
-  PropsWithChildren,
-  HTMLAttributes,
-  Ref,
-  RefObject,
-  cloneElement,
-  useEffect
-} from 'react';
+import React, { PropsWithChildren, HTMLAttributes, Ref, cloneElement, useEffect } from 'react';
 import { mergeRefs } from 'react-merge-refs';
 import { ClearableInput } from '@zendeskgarden/react-forms';
 import useDatePickerContext from '../utils/useDatePickerRangeContext';
 
-type IEndProps = HTMLAttributes<HTMLInputElement> & {
-  /**
-   * The element bounding this field - its input plus any extra focusable elements, like a
-   * clear button - so focus moving between them isn't treated as leaving the field. Only
-   * needed when the child isn't a `ClearableInput` itself and the field isn't inside a
-   * `EndGroup`, e.g. for a custom component that wraps `ClearableInput`.
-   */
-  wrapperRef?: RefObject<HTMLElement | null>;
-};
-
 /**
  * Renders no wrapper of its own, so the child composes as a true, direct
- * child of whatever the consumer wraps it in (e.g. `InputGroup`). Only a
- * `ClearableInput` child also receives its own `wrapperRef`/`wrapperProps`
- * (see `getEndWrapperProps`), so blur detection spans its clear button - any other
- * child (e.g. `Input`, `MediaInput`) would pass them on to its DOM input.
+ * child of whatever the consumer wraps it in (e.g. `InputGroup`). A
+ * `ClearableInput`'s clear button stays part of the field through its
+ * `aria-controls`, however the `ClearableInput` is wrapped or styled. Only a
+ * direct `ClearableInput` child also receives `endReferenceRef`, merged into
+ * its own `wrapperRef`, so the dialog floats relative to its visible box; any
+ * other child (e.g. `Input`, `MediaInput`) would pass it on to its DOM input.
  */
-export const End = ({ children, wrapperRef }: PropsWithChildren<IEndProps>) => {
-  const {
-    hasDialog,
-    registerFieldState,
-    registerFieldWrapperRef,
-    getEndInputProps,
-    getEndWrapperProps,
-    getFieldTriggerProps
-  } = useDatePickerContext();
+export const End = ({ children }: PropsWithChildren<HTMLAttributes<HTMLInputElement>>) => {
+  const { hasDialog, registerFieldState, getEndInputProps, endReferenceRef, getFieldTriggerProps } =
+    useDatePickerContext();
 
   const childElement = React.Children.only(
     children as React.ReactElement & React.RefAttributes<HTMLInputElement>
@@ -58,12 +37,6 @@ export const End = ({ children, wrapperRef }: PropsWithChildren<IEndProps>) => {
       }),
     [registerFieldState, disabled, readOnly, required]
   );
-  const isClearableInput = childElement.type === ClearableInput;
-
-  useEffect(
-    () => (wrapperRef ? registerFieldWrapperRef('end', wrapperRef) : undefined),
-    [registerFieldWrapperRef, wrapperRef]
-  );
 
   let inputProps: Record<string, unknown> = getEndInputProps(childElement.props);
 
@@ -72,13 +45,11 @@ export const End = ({ children, wrapperRef }: PropsWithChildren<IEndProps>) => {
     ref: mergeRefs([inputProps.ref as Ref<HTMLInputElement>, childElement.ref ?? null])
   };
 
-  if (isClearableInput && !wrapperRef) {
-    // Composes the consumer's own wrapper handlers with this field's blur handling.
-    const { ref: clearableWrapperRef, ...wrapperProps } = getEndWrapperProps(
-      childElement.props.wrapperProps ?? {}
-    );
-
-    inputProps = { ...inputProps, wrapperRef: clearableWrapperRef, wrapperProps };
+  if (childElement.type === ClearableInput) {
+    inputProps = {
+      ...inputProps,
+      wrapperRef: mergeRefs([endReferenceRef, childElement.props.wrapperRef ?? null])
+    };
   }
 
   if (hasDialog) {

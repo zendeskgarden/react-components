@@ -29,6 +29,8 @@ import { getStartOfWeek, isDateWithinRange } from '../../../utils/calendar-utils
 import {
   composeActionButtonProps,
   focusIntoDialog,
+  followFocusOut,
+  isInsideWidget,
   resolveWidgetBlur
 } from '../../../utils/dialog-trigger-utils';
 import {
@@ -191,12 +193,36 @@ export function useDatePicker({
     gridRef.current?.querySelector<HTMLTableCellElement>('[tabindex="0"]')?.focus();
   }, [state.focusedDate]);
 
+  /** Stops following focus on a control outside the widget's own elements (see `handleWidgetBlur`). */
+  const stopFollowingControlRef = useRef<(() => void) | null>(null);
+  const handleWidgetBlurRef = useRef<(e: FocusEvent | React.FocusEvent) => void>(() => undefined);
+
+  useEffect(() => () => stopFollowingControlRef.current?.(), []);
+
   const handleWidgetBlur = useCallback(
-    (e: React.FocusEvent) => {
+    (e: FocusEvent | React.FocusEvent) => {
+      const relatedTarget = e.relatedTarget as Node | null;
+      const widgetRefs = [groupRef, inputRef, dialogRef];
       const { shouldSettle, shouldClose } = resolveWidgetBlur({
-        relatedTarget: e.relatedTarget as Node | null,
-        widgetRefs: [groupRef, inputRef, dialogRef]
+        relatedTarget,
+        widgetRefs,
+        inputs: [inputRef.current]
       });
+
+      stopFollowingControlRef.current?.();
+      stopFollowingControlRef.current = null;
+
+      // A control of the input outside the group (e.g. a `ClearableInput`'s clear button, with
+      // no calendar button) is part of the field, but no handler here hears focus leave it.
+      if (
+        !shouldSettle &&
+        relatedTarget instanceof Element &&
+        !isInsideWidget(relatedTarget, widgetRefs)
+      ) {
+        stopFollowingControlRef.current = followFocusOut(relatedTarget, event =>
+          handleWidgetBlurRef.current(event)
+        );
+      }
 
       if (shouldSettle) {
         settleValue();
@@ -208,6 +234,8 @@ export function useDatePicker({
     },
     [inputRef, settleValue, state.isOpen]
   );
+
+  handleWidgetBlurRef.current = handleWidgetBlur;
 
   const getGroupProps = useCallback(
     (props: ElementProps<HTMLDivElement> = {}) => {
@@ -314,15 +342,17 @@ export function useDatePicker({
       const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
         if (e.key === KEYS.DOWN) {
           openOrFocusDialog();
-        } else if (
-          (e.key === KEYS.ESCAPE || e.key === KEYS.ENTER || (e.key === KEYS.TAB && !e.shiftKey)) &&
-          state.isOpen
-        ) {
+        } else if ((e.key === KEYS.ESCAPE || e.key === KEYS.ENTER) && state.isOpen) {
           if (e.key === KEYS.ESCAPE) {
             e.stopPropagation();
           }
 
           settleValue();
+          dispatch({ type: 'CLOSE' });
+        } else if (e.key === KEYS.TAB && !e.shiftKey && state.isOpen) {
+          // Only closes. Focus hasn't moved yet, so the blur that follows decides whether the
+          // field settles, and it doesn't when Tab lands on a control of the input, like a
+          // clear button.
           dispatch({ type: 'CLOSE' });
         }
       };

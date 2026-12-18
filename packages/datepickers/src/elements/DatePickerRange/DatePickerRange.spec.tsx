@@ -5,7 +5,7 @@
  * found at http://www.apache.org/licenses/LICENSE-2.0.
  */
 
-import React, { useRef, useState } from 'react';
+import React, { useState } from 'react';
 import styled from 'styled-components';
 import userEvent from '@testing-library/user-event';
 import { RenderResult, act, render, fireEvent, within } from 'garden-test-utils';
@@ -1606,17 +1606,6 @@ describe('DatePickerRange', () => {
     const FieldComponent = { start: DatePickerRange.Start, end: DatePickerRange.End };
     const GroupComponent = { start: DatePickerRange.StartGroup, end: DatePickerRange.EndGroup };
 
-    const WrapperRefField = ({ field, testId }: { field: Field; testId: string }) => {
-      const wrapperRef = useRef<HTMLDivElement>(null);
-      const FieldTag = FieldComponent[field];
-
-      return (
-        <FieldTag wrapperRef={wrapperRef}>
-          <WrappedClearableInput data-test-id={testId} wrapperRef={wrapperRef} />
-        </FieldTag>
-      );
-    };
-
     const COMPOSITIONS: {
       name: string;
       renderField: (field: Field) => (testId: string) => React.ReactElement;
@@ -1634,8 +1623,28 @@ describe('DatePickerRange', () => {
         }
       },
       {
-        name: 'a wrapped ClearableInput, with wrapperRef on the field',
-        renderField: field => testId => <WrapperRefField field={field} testId={testId} />
+        name: 'a wrapped ClearableInput, without a group',
+        renderField: field => testId => {
+          const FieldTag = FieldComponent[field];
+
+          return (
+            <FieldTag>
+              <WrappedClearableInput data-test-id={testId} />
+            </FieldTag>
+          );
+        }
+      },
+      {
+        name: 'a styled ClearableInput, without a group',
+        renderField: field => testId => {
+          const FieldTag = FieldComponent[field];
+
+          return (
+            <FieldTag>
+              <StyledClearableInput data-test-id={testId} />
+            </FieldTag>
+          );
+        }
       },
       {
         name: 'a styled ClearableInput inside its group',
@@ -1718,34 +1727,200 @@ describe('DatePickerRange', () => {
             expect.objectContaining({ field, valid: false, reason: 'malformed' })
           );
         });
+
+        it('waits to settle when Shift+Tab moves focus from the clear button back to the input, then settles once when focus leaves the field', async () => {
+          const onValueSettledSpy = jest.fn();
+          const { getByRole, getByTestId } = render(
+            <CompositionExample
+              field={field}
+              renderField={renderField(field)}
+              onValueSettled={onValueSettledSpy}
+            />
+          );
+          const input = getByTestId(field);
+
+          await user.click(input);
+          await user.clear(input);
+          await user.type(input, 'invalid date', { skipClick: true });
+          onValueSettledSpy.mockClear();
+          await user.tab();
+
+          expect(getByRole('button', { name: 'Clear' })).toHaveFocus();
+
+          await user.tab({ shift: true });
+
+          expect(input).toHaveFocus();
+          expect(onValueSettledSpy).not.toHaveBeenCalled();
+
+          await user.click(document.body);
+
+          expect(onValueSettledSpy).toHaveBeenCalledTimes(1);
+          expect(onValueSettledSpy).toHaveBeenCalledWith(
+            expect.objectContaining({ field, valid: false, reason: 'malformed' })
+          );
+        });
+
+        it(`${
+          field === 'start' ? 'keeps the dialog open' : 'closes the dialog'
+        } on Tab from the input to its clear button`, async () => {
+          const { getByRole, getByTestId } = render(
+            <CompositionExample
+              field={field}
+              renderField={renderField(field)}
+              onValueSettled={jest.fn()}
+            />
+          );
+
+          await user.click(getByTestId(field));
+          await user.tab();
+
+          expect(getByRole('button', { name: 'Clear' })).toHaveFocus();
+          expect(getByRole('dialog', { hidden: true })).toHaveAttribute(
+            'data-test-open',
+            field === 'start' ? 'true' : 'false'
+          );
+        });
       });
 
-      it(`${
-        field === 'start' ? 'keeps the dialog open' : 'closes the dialog'
-      } on Tab from the input to its clear button`, async () => {
-        const { getByRole, getByTestId } = render(
-          <CompositionExample
-            field={field}
-            renderField={COMPOSITIONS[0].renderField(field)}
-            onValueSettled={jest.fn()}
-          />
-        );
+      describe.each([
+        ['a direct', ClearableInput],
+        ['a wrapped', WrappedClearableInput],
+        ['a styled', StyledClearableInput]
+      ] as const)('without a Dialog, with %s ClearableInput', (_, Component) => {
+        const InlineExample = ({
+          onValueSettled
+        }: {
+          onValueSettled?: IDatePickerRangeProps['onValueSettled'];
+        }) => {
+          const FieldTag = FieldComponent[field];
 
-        await user.click(getByTestId(field));
-        await user.tab();
+          return (
+            <DatePickerRange
+              startValue={DEFAULT_START_VALUE}
+              endValue={DEFAULT_END_VALUE}
+              onChange={onChangeSpy}
+              onValueSettled={onValueSettled}
+            >
+              {field === 'end' && (
+                <DatePickerRange.Start>
+                  <input data-test-id="start" />
+                </DatePickerRange.Start>
+              )}
+              <FieldTag>
+                <Component data-test-id={field} />
+              </FieldTag>
+              {field === 'start' && (
+                <DatePickerRange.End>
+                  <input data-test-id="end" />
+                </DatePickerRange.End>
+              )}
+              <DatePickerRange.Calendar />
+            </DatePickerRange>
+          );
+        };
 
-        expect(getByRole('button', { name: 'Clear' })).toHaveFocus();
-        expect(getByRole('dialog', { hidden: true })).toHaveAttribute(
-          'data-test-open',
-          field === 'start' ? 'true' : 'false'
-        );
+        it('waits to settle until focus leaves the field past its clear button', async () => {
+          const onValueSettledSpy = jest.fn();
+          const { getByRole, getByTestId } = render(
+            <InlineExample onValueSettled={onValueSettledSpy} />
+          );
+          const input = getByTestId(field);
+
+          await user.clear(input);
+          await user.type(input, 'invalid date');
+          onValueSettledSpy.mockClear();
+          await user.tab();
+
+          expect(getByRole('button', { name: 'Clear' })).toHaveFocus();
+          expect(onValueSettledSpy).not.toHaveBeenCalled();
+
+          await user.tab();
+
+          expect(onValueSettledSpy).toHaveBeenCalledTimes(1);
+          expect(onValueSettledSpy).toHaveBeenCalledWith(
+            expect.objectContaining({ field, valid: false, reason: 'malformed' })
+          );
+        });
+
+        it('keeps typed text on Tab onto the clear button without an onValueSettled handler, reverting it only once focus leaves the field', async () => {
+          const { getByRole, getByTestId } = render(<InlineExample />);
+          const input = getByTestId(field);
+          const committed = field === 'start' ? 'February 5, 2019' : 'March 5, 2019';
+
+          expect(input).toHaveValue(committed);
+
+          await user.clear(input);
+          await user.type(input, 'invalid date');
+          await user.tab();
+
+          expect(getByRole('button', { name: 'Clear' })).toHaveFocus();
+          expect(input).toHaveValue('invalid date');
+
+          await user.tab();
+
+          expect(input).toHaveValue(committed);
+        });
+
+        it('waits to settle when Shift+Tab moves focus from the clear button back to the input, then settles once when focus leaves the field', async () => {
+          const onValueSettledSpy = jest.fn();
+          const { getByRole, getByTestId } = render(
+            <InlineExample onValueSettled={onValueSettledSpy} />
+          );
+          const input = getByTestId(field);
+
+          await user.clear(input);
+          await user.type(input, 'invalid date');
+          onValueSettledSpy.mockClear();
+          await user.tab();
+
+          expect(getByRole('button', { name: 'Clear' })).toHaveFocus();
+
+          await user.tab({ shift: true });
+
+          expect(input).toHaveFocus();
+          expect(onValueSettledSpy).not.toHaveBeenCalled();
+
+          await user.click(document.body);
+
+          expect(onValueSettledSpy).toHaveBeenCalledTimes(1);
+          expect(onValueSettledSpy).toHaveBeenCalledWith(
+            expect.objectContaining({ field, valid: false, reason: 'malformed' })
+          );
+        });
+
+        it('reports a clear from the keyboard on the clear button only once, even after focus leaves the field', async () => {
+          const onValueSettledSpy = jest.fn();
+          const { getByRole, getByTestId } = render(
+            <InlineExample onValueSettled={onValueSettledSpy} />
+          );
+          const input = getByTestId(field);
+
+          await user.click(input);
+          await user.tab();
+
+          expect(getByRole('button', { name: 'Clear' })).toHaveFocus();
+
+          await user.keyboard('{Enter}');
+
+          expect(input).toHaveFocus();
+          expect(input).toHaveValue('');
+
+          await user.click(document.body);
+
+          expect(onValueSettledSpy).toHaveBeenCalledTimes(1);
+          expect(onValueSettledSpy).toHaveBeenCalledWith(
+            expect.objectContaining({ field, inputValue: '', valid: true })
+          );
+        });
       });
 
       it("commits a typed date when its group's own Trigger is clicked, rather than treating the Trigger as part of the field", async () => {
         const { getByTestId } = render(
           <CompositionExample
             field={field}
-            renderField={COMPOSITIONS[3].renderField(field)}
+            renderField={COMPOSITIONS.find(
+              ({ name }) => name === 'a wrapped ClearableInput inside its group'
+            )!.renderField(field)}
             onValueSettled={jest.fn()}
           />
         );
@@ -1765,99 +1940,21 @@ describe('DatePickerRange', () => {
       });
     });
 
-    describe('Start/End wrapperRef', () => {
-      /** Inline (no Dialog), with Start rendered as a wrapped ClearableInput bounded by `wrapperRef`. */
-      const InlineWrapperRefExample = ({
-        hasWrapperRef = true,
-        onValueSettled
-      }: {
-        hasWrapperRef?: boolean;
-        onValueSettled?: IDatePickerRangeProps['onValueSettled'];
-      }) => {
-        const wrapperRef = useRef<HTMLDivElement>(null);
+    it("keeps a direct ClearableInput child's own wrapperRef attached, alongside the field's own", () => {
+      const wrapperRef = React.createRef<HTMLDivElement>();
 
-        return (
-          <DatePickerRange
-            startValue={DEFAULT_START_VALUE}
-            endValue={DEFAULT_END_VALUE}
-            onChange={onChangeSpy}
-            onValueSettled={onValueSettled}
-          >
-            <DatePickerRange.Start wrapperRef={hasWrapperRef ? wrapperRef : undefined}>
-              <WrappedClearableInput data-test-id="start" wrapperRef={wrapperRef} />
-            </DatePickerRange.Start>
-            <DatePickerRange.End>
-              <input data-test-id="end" />
-            </DatePickerRange.End>
-            <DatePickerRange.Calendar />
-          </DatePickerRange>
-        );
-      };
+      render(
+        <DatePickerRange>
+          <DatePickerRange.Start>
+            <ClearableInput data-test-id="start" wrapperRef={wrapperRef} />
+          </DatePickerRange.Start>
+          <DatePickerRange.End>
+            <input data-test-id="end" />
+          </DatePickerRange.End>
+        </DatePickerRange>
+      );
 
-      it('waits to settle until focus leaves the field past its clear button, without a Dialog', async () => {
-        const onValueSettledSpy = jest.fn();
-        const { getByRole, getByTestId } = render(
-          <InlineWrapperRefExample onValueSettled={onValueSettledSpy} />
-        );
-        const input = getByTestId('start');
-
-        await user.clear(input);
-        await user.type(input, 'invalid date');
-        onValueSettledSpy.mockClear();
-        await user.tab();
-
-        expect(getByRole('button', { name: 'Clear' })).toHaveFocus();
-        expect(onValueSettledSpy).not.toHaveBeenCalled();
-
-        await user.tab();
-
-        expect(onValueSettledSpy).toHaveBeenCalledWith(
-          expect.objectContaining({ field: 'start', valid: false, reason: 'malformed' })
-        );
-      });
-
-      it("leaves a direct ClearableInput child's own wrapperRef attached, rather than replacing it", () => {
-        const wrapperRef = React.createRef<HTMLDivElement>();
-
-        render(
-          <DatePickerRange>
-            <DatePickerRange.Start wrapperRef={wrapperRef}>
-              <ClearableInput data-test-id="start" wrapperRef={wrapperRef} />
-            </DatePickerRange.Start>
-            <DatePickerRange.End>
-              <input data-test-id="end" />
-            </DatePickerRange.End>
-          </DatePickerRange>
-        );
-
-        expect(wrapperRef.current).toHaveAttribute('data-garden-id', 'forms.input_group');
-      });
-
-      it('stops treating the old element as the field boundary once wrapperRef is removed', async () => {
-        const onValueSettledSpy = jest.fn();
-        const { getByRole, getByTestId, rerender } = render(
-          <InlineWrapperRefExample onValueSettled={onValueSettledSpy} />
-        );
-
-        rerender(
-          <InlineWrapperRefExample hasWrapperRef={false} onValueSettled={onValueSettledSpy} />
-        );
-
-        const input = getByTestId('start');
-
-        await user.clear(input);
-        await user.type(input, 'invalid date');
-        onValueSettledSpy.mockClear();
-        await user.tab();
-
-        // Without a boundary, Tabbing onto the clear button counts as leaving the field.
-        expect(getByRole('button', { name: 'Clear' })).toHaveFocus();
-        expect(onValueSettledSpy).toHaveBeenCalledTimes(1);
-
-        await user.tab();
-
-        expect(onValueSettledSpy).toHaveBeenCalledTimes(1);
-      });
+      expect(wrapperRef.current).toHaveAttribute('data-garden-id', 'forms.input_group');
     });
   });
 

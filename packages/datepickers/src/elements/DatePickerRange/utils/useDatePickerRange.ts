@@ -42,6 +42,8 @@ import {
 import { getStartOfWeek, isDateWithinRange, readFieldDate } from '../../../utils/calendar-utils';
 import {
   composeActionButtonProps,
+  followFocusOut,
+  isControlOf,
   resolveWidgetBlur,
   shouldOpenOnGroupClick
 } from '../../../utils/dialog-trigger-utils';
@@ -156,51 +158,61 @@ export function useDatePickerRange({
     setCellFocusRequestId(id => id + 1);
   }, []);
 
+  /**
+   * A direct `ClearableInput` child's own wrapper (its visible box), for the dialog to float
+   * relative to (see `getReferenceElement`). Only positioning uses it. Focus handling finds the
+   * clear button through its `aria-controls`, however the `ClearableInput` is composed.
+   */
+  const startReferenceRef = useRef<HTMLDivElement>(null);
+  const endReferenceRef = useRef<HTMLDivElement>(null);
+  const dialogRef = useRef<HTMLDivElement>(null);
   // A consumer may compose more than one `Trigger` at once (e.g. one per field), so refs are
   // collected into a `Set` rather than a single ref.
-  const startWrapperRef = useRef<HTMLDivElement>(null);
-  const endWrapperRef = useRef<HTMLDivElement>(null);
-  const dialogRef = useRef<HTMLDivElement>(null);
   const triggerRefsRef = useRef<Set<RefObject<HTMLButtonElement | null>>>(new Set());
   const startGroupRef = useRef<HTMLDivElement>(null);
   const endGroupRef = useRef<HTMLDivElement>(null);
-  /** Consumer-provided through `Start`/`End`'s own `wrapperRef` (see `registerFieldWrapperRef`). */
-  const fieldWrapperRefsRef = useRef<
-    Partial<Record<DatePickerRangeField, RefObject<HTMLElement | null>>>
-  >({});
 
   /**
-   * The element bounding a field - its input plus any extra focusable elements, like a
-   * `ClearableInput`'s clear button - so focus moving between them isn't treated as leaving the
-   * field. Resolved in order: the consumer's `wrapperRef`, a direct `ClearableInput` child's own
-   * wrapper, then the field's `StartGroup`/`EndGroup`.
+   * The field's `StartGroup`/`EndGroup`, which bounds its input plus any extra focusable elements
+   * around it, so focus moving between them isn't treated as leaving the field. A control of the
+   * input, like a `ClearableInput`'s clear button, is part of the field with or without a group
+   * (see `isInsideField`).
    */
   const getFieldBoundary = useCallback(
     (field: DatePickerRangeField): HTMLElement | null =>
-      fieldWrapperRefsRef.current[field]?.current ??
-      (field === 'start' ? startWrapperRef : endWrapperRef).current ??
       (field === 'start' ? startGroupRef : endGroupRef).current,
     []
   );
 
-  /** A group's own `Trigger` isn't part of its field, so moving focus to it still commits the field. */
+  const getFieldInput = useCallback(
+    (field: DatePickerRangeField) => (field === 'start' ? startInputRef : endInputRef).current,
+    [startInputRef, endInputRef]
+  );
+
+  /**
+   * True for the field's input, its boundary and any control of its input (read from the DOM
+   * through `aria-controls`). A group's own `Trigger` isn't part of its field, so moving focus to
+   * it still commits the field.
+   */
   const isInsideField = useCallback(
-    (field: DatePickerRangeField, node: Node | null) =>
-      !!node &&
-      !!getFieldBoundary(field)?.contains(node) &&
-      ![...triggerRefsRef.current].some(ref => ref.current?.contains(node)),
-    [getFieldBoundary]
+    (field: DatePickerRangeField, node: Node | null) => {
+      if (!node || [...triggerRefsRef.current].some(ref => ref.current?.contains(node))) {
+        return false;
+      }
+
+      const input = getFieldInput(field);
+
+      return (
+        node === input || !!getFieldBoundary(field)?.contains(node) || isControlOf(node, input)
+      );
+    },
+    [getFieldBoundary, getFieldInput]
   );
 
   const getWidgetRefs = useCallback(
     () => [
-      startWrapperRef,
-      endWrapperRef,
       startGroupRef,
       endGroupRef,
-      ...Object.values(fieldWrapperRefsRef.current).filter(
-        (ref): ref is RefObject<HTMLElement | null> => ref !== undefined
-      ),
       startInputRef,
       endInputRef,
       dialogRef,
@@ -337,14 +349,15 @@ export function useDatePickerRange({
     (e: React.FocusEvent) => {
       const { shouldClose } = resolveWidgetBlur({
         relatedTarget: e.relatedTarget as Node | null,
-        widgetRefs: getWidgetRefs()
+        widgetRefs: getWidgetRefs(),
+        inputs: [startInputRef.current, endInputRef.current]
       });
 
       if (shouldClose && isOpen) {
         setIsOpen(false);
       }
     },
-    [isOpen, getWidgetRefs]
+    [isOpen, getWidgetRefs, startInputRef, endInputRef]
   );
 
   const registerDialog = useCallback(() => {
@@ -451,10 +464,10 @@ export function useDatePickerRange({
 
     return (
       startGroupRef.current ??
-      startWrapperRef.current ??
+      startReferenceRef.current ??
       startInputRef.current ??
       endGroupRef.current ??
-      endWrapperRef.current ??
+      endReferenceRef.current ??
       endInputRef.current ??
       firstTriggerRef?.current ??
       null
@@ -540,7 +553,8 @@ export function useDatePickerRange({
             isOpen,
             target: e.target,
             previousActiveElement,
-            widgetRefs: getWidgetRefs()
+            widgetRefs: getWidgetRefs(),
+            inputs: [startInputRef.current, endInputRef.current]
           })
         ) {
           setIsOpen(true);
@@ -549,7 +563,7 @@ export function useDatePickerRange({
 
       return { onMouseDown: handleMouseDown, onClick: handleClick };
     },
-    [hasDialog, isOpen, isDisabledOrReadOnly, getWidgetRefs]
+    [hasDialog, isOpen, isDisabledOrReadOnly, getWidgetRefs, startInputRef, endInputRef]
   );
 
   const startIsBlurPendingRef = useRef(false);
@@ -629,8 +643,46 @@ export function useDatePickerRange({
     formatDate
   ]);
 
+  /** Stops following focus on each field's control outside its group (see `followFieldControl`). */
+  const stopFollowingControlRef = useRef<Partial<Record<DatePickerRangeField, () => void>>>({});
+  /** Lets a control's one-time listener reach the latest handler (set below, once both exist). */
+  const controlFocusOutHandlersRef = useRef<Record<DatePickerRangeField, (e: FocusEvent) => void>>({
+    start: () => undefined,
+    end: () => undefined
+  });
+
+  useEffect(
+    () => () => Object.values(stopFollowingControlRef.current).forEach(stop => stop?.()),
+    []
+  );
+
+  /**
+   * Follows focus onto a control of the field's input that's outside its group (e.g. the clear
+   * button of a `ClearableInput` with no `StartGroup`). No handler here listens there, so this
+   * lets the field settle once focus leaves the control. Any other `node` stops following.
+   */
+  const followFieldControl = useCallback(
+    (field: DatePickerRangeField, node: Node | null) => {
+      stopFollowingControlRef.current[field]?.();
+      stopFollowingControlRef.current[field] = undefined;
+
+      if (
+        node instanceof Element &&
+        isControlOf(node, getFieldInput(field)) &&
+        !getFieldBoundary(field)?.contains(node)
+      ) {
+        stopFollowingControlRef.current[field] = followFocusOut(node, e =>
+          controlFocusOutHandlersRef.current[field](e)
+        );
+      }
+    },
+    [getFieldBoundary, getFieldInput]
+  );
+
   const handleStartBlur = useCallback(
     (relatedTarget: Element | null = null) => {
+      followFieldControl('start', relatedTarget);
+
       if (isInsideField('start', relatedTarget)) {
         startIsBlurPendingRef.current = true;
       } else {
@@ -638,16 +690,22 @@ export function useDatePickerRange({
         commitStartBlur();
       }
     },
-    [commitStartBlur, isInsideField]
+    [commitStartBlur, isInsideField, followFieldControl]
+  );
+
+  const handleStartControlFocusOut = useCallback(
+    (e: FocusEvent) => {
+      if (startIsBlurPendingRef.current) {
+        handleStartBlur(e.relatedTarget as Element | null);
+      }
+
+      handleWidgetBlur(e as unknown as React.FocusEvent);
+    },
+    [handleStartBlur, handleWidgetBlur]
   );
 
   const handleStartBoundaryBlur = useCallback(
-    (e: FocusEvent | React.FocusEvent) => {
-      // A direct `ClearableInput` inside a `StartGroup` reports through both - only the resolved boundary counts.
-      if (e.currentTarget !== getFieldBoundary('start')) {
-        return;
-      }
-
+    (e: React.FocusEvent) => {
       if (
         e.target !== startInputRef.current &&
         startIsBlurPendingRef.current &&
@@ -657,23 +715,9 @@ export function useDatePickerRange({
         commitStartBlur();
       }
 
-      handleWidgetBlur(e as React.FocusEvent);
+      handleWidgetBlur(e);
     },
-    [getFieldBoundary, isInsideField, startInputRef, commitStartBlur, handleWidgetBlur]
-  );
-
-  const getStartWrapperProps = useCallback(
-    (props: Omit<ElementProps<HTMLDivElement>, 'ref'> = {}) => {
-      const { onBlur, onClick, ...other } = props;
-
-      return {
-        ref: startWrapperRef,
-        onBlur: composeEventHandlers(onBlur, handleStartBoundaryBlur),
-        onClick: composeEventHandlers(onClick, () => startInputRef.current?.focus()),
-        ...other
-      };
-    },
-    [handleStartBoundaryBlur, startInputRef]
+    [isInsideField, startInputRef, commitStartBlur, handleWidgetBlur]
   );
 
   const getStartGroupProps = useCallback(
@@ -844,6 +888,8 @@ export function useDatePickerRange({
 
   const handleEndBlur = useCallback(
     (relatedTarget: Element | null = null) => {
+      followFieldControl('end', relatedTarget);
+
       if (isInsideField('end', relatedTarget)) {
         endIsBlurPendingRef.current = true;
       } else {
@@ -851,16 +897,27 @@ export function useDatePickerRange({
         commitEndBlur();
       }
     },
-    [commitEndBlur, isInsideField]
+    [commitEndBlur, isInsideField, followFieldControl]
   );
 
-  const handleEndBoundaryBlur = useCallback(
-    (e: FocusEvent | React.FocusEvent) => {
-      // A direct `ClearableInput` inside an `EndGroup` reports through both - only the resolved boundary counts.
-      if (e.currentTarget !== getFieldBoundary('end')) {
-        return;
+  const handleEndControlFocusOut = useCallback(
+    (e: FocusEvent) => {
+      if (endIsBlurPendingRef.current) {
+        handleEndBlur(e.relatedTarget as Element | null);
       }
 
+      handleWidgetBlur(e as unknown as React.FocusEvent);
+    },
+    [handleEndBlur, handleWidgetBlur]
+  );
+
+  controlFocusOutHandlersRef.current = {
+    start: handleStartControlFocusOut,
+    end: handleEndControlFocusOut
+  };
+
+  const handleEndBoundaryBlur = useCallback(
+    (e: React.FocusEvent) => {
       if (
         e.target !== endInputRef.current &&
         endIsBlurPendingRef.current &&
@@ -870,23 +927,9 @@ export function useDatePickerRange({
         commitEndBlur();
       }
 
-      handleWidgetBlur(e as React.FocusEvent);
+      handleWidgetBlur(e);
     },
-    [getFieldBoundary, isInsideField, endInputRef, commitEndBlur, handleWidgetBlur]
-  );
-
-  const getEndWrapperProps = useCallback(
-    (props: Omit<ElementProps<HTMLDivElement>, 'ref'> = {}) => {
-      const { onBlur, onClick, ...other } = props;
-
-      return {
-        ref: endWrapperRef,
-        onBlur: composeEventHandlers(onBlur, handleEndBoundaryBlur),
-        onClick: composeEventHandlers(onClick, () => endInputRef.current?.focus()),
-        ...other
-      };
-    },
-    [handleEndBoundaryBlur, endInputRef]
+    [isInsideField, endInputRef, commitEndBlur, handleWidgetBlur]
   );
 
   const getEndGroupProps = useCallback(
@@ -907,34 +950,6 @@ export function useDatePickerRange({
       };
     },
     [endInputRef, getOpenOnClickProps, handleEndBoundaryBlur]
-  );
-
-  /** Lets the native listener below always reach the latest handler, without re-registering. */
-  const boundaryBlurHandlersRef = useRef({
-    start: handleStartBoundaryBlur,
-    end: handleEndBoundaryBlur
-  });
-
-  boundaryBlurHandlersRef.current = { start: handleStartBoundaryBlur, end: handleEndBoundaryBlur };
-
-  /** Called by `Start`/`End` with their own `wrapperRef`, once mounted; returns a cleanup. */
-  const registerFieldWrapperRef = useCallback(
-    (field: DatePickerRangeField, wrapperRef: RefObject<HTMLElement | null>) => {
-      const element = wrapperRef.current;
-      const handleFocusOut = (e: FocusEvent) => boundaryBlurHandlersRef.current[field](e);
-
-      fieldWrapperRefsRef.current[field] = wrapperRef;
-      element?.addEventListener('focusout', handleFocusOut);
-
-      return () => {
-        element?.removeEventListener('focusout', handleFocusOut);
-
-        if (fieldWrapperRefsRef.current[field] === wrapperRef) {
-          fieldWrapperRefsRef.current = { ...fieldWrapperRefsRef.current, [field]: undefined };
-        }
-      };
-    },
-    []
   );
 
   const getEndInputProps = useCallback(
@@ -1298,12 +1313,11 @@ export function useDatePickerRange({
       hasDialog,
       registerDialog,
       registerFieldState,
-      registerFieldWrapperRef,
       registerTriggerRef,
       isCalendarDisabled,
       isCalendarReadOnly,
-      getStartWrapperProps,
-      getEndWrapperProps,
+      startReferenceRef,
+      endReferenceRef,
       getStartGroupProps,
       getEndGroupProps,
       getStartInputProps,
@@ -1340,12 +1354,11 @@ export function useDatePickerRange({
       hasDialog,
       registerDialog,
       registerFieldState,
-      registerFieldWrapperRef,
       registerTriggerRef,
       isCalendarDisabled,
       isCalendarReadOnly,
-      getStartWrapperProps,
-      getEndWrapperProps,
+      startReferenceRef,
+      endReferenceRef,
       getStartGroupProps,
       getEndGroupProps,
       getStartInputProps,

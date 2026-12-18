@@ -1181,4 +1181,211 @@ describe('DatePicker', () => {
       expect(input).toHaveValue('Feb 1');
     });
   });
+
+  describe('Tab from the input onto a clear button', () => {
+    const WrappedClearableInput = React.forwardRef<
+      HTMLInputElement,
+      React.ComponentProps<typeof ClearableInput>
+    >((props, ref) => <ClearableInput {...props} ref={ref} />);
+
+    WrappedClearableInput.displayName = 'WrappedClearableInput';
+
+    const StyledClearableInput = styled(ClearableInput)``;
+
+    const TabExample = ({
+      Component,
+      ...props
+    }: Omit<IDatePickerProps, 'children'> & {
+      Component: React.ComponentType<React.ComponentProps<typeof ClearableInput>>;
+    }) => (
+      <>
+        <DatePicker value={DEFAULT_DATE} onChange={onChangeSpy} {...props}>
+          <Component data-test-id="input" />
+        </DatePicker>
+        <button data-test-id="outside" type="button">
+          Outside
+        </button>
+      </>
+    );
+
+    /** Leaves focus in the input with `text` typed, and the calendar open or closed. */
+    const TYPE_WITH_CALENDAR = {
+      open: async (input: HTMLElement, text: string) => {
+        await user.click(input);
+        await user.clear(input);
+        await user.type(input, text, { skipClick: true });
+      },
+      closed: async (input: HTMLElement, text: string) => {
+        await user.tab();
+        await user.clear(input);
+        await user.type(input, text, { skipClick: true });
+      }
+    };
+
+    describe.each([
+      ['a direct', ClearableInput],
+      ['a wrapped', WrappedClearableInput],
+      ['a styled()', StyledClearableInput]
+    ] as const)('with %s ClearableInput', (_, Component) => {
+      describe.each([
+        ['without the calendar button', false],
+        ['with the calendar button', true]
+      ])('%s', (__, hasTrigger) => {
+        describe.each(['open', 'closed'] as const)('and the calendar %s', calendar => {
+          it('waits to settle until focus leaves the field past its clear button', async () => {
+            const onValueSettledSpy = jest.fn();
+            const { getByRole, getByTestId } = render(
+              <TabExample
+                Component={Component}
+                hasTrigger={hasTrigger}
+                onValueSettled={onValueSettledSpy}
+              />
+            );
+            const input = getByTestId('input');
+
+            await TYPE_WITH_CALENDAR[calendar](input, 'invalid date');
+            onValueSettledSpy.mockClear();
+            await user.tab();
+
+            expect(getByRole('button', { name: 'Clear' })).toHaveFocus();
+            expect(onValueSettledSpy).not.toHaveBeenCalled();
+
+            // The calendar button isn't a tab stop, so the next one is outside the field.
+            await user.tab();
+
+            expect(getByTestId('outside')).toHaveFocus();
+            expect(onValueSettledSpy).toHaveBeenCalledTimes(1);
+            expect(onValueSettledSpy).toHaveBeenCalledWith({
+              date: undefined,
+              inputValue: 'invalid date',
+              valid: false,
+              reason: 'malformed'
+            });
+          });
+
+          it('keeps typed text on Tab onto the clear button without an onValueSettled handler, reverting it only once focus leaves the field', async () => {
+            const { getByRole, getByTestId } = render(
+              <TabExample Component={Component} hasTrigger={hasTrigger} />
+            );
+            const input = getByTestId('input');
+
+            await TYPE_WITH_CALENDAR[calendar](input, 'invalid date');
+            await user.tab();
+
+            expect(getByRole('button', { name: 'Clear' })).toHaveFocus();
+            expect(input).toHaveValue('invalid date');
+
+            // The calendar button isn't a tab stop, so the next one is outside the field.
+            await user.tab();
+
+            expect(input).toHaveValue('February 5, 2019');
+          });
+        });
+
+        it('waits to settle when Shift+Tab moves focus from the clear button back to the input, then settles once when focus leaves the field', async () => {
+          const onValueSettledSpy = jest.fn();
+          const { getByRole, getByTestId } = render(
+            <TabExample
+              Component={Component}
+              hasTrigger={hasTrigger}
+              onValueSettled={onValueSettledSpy}
+            />
+          );
+          const input = getByTestId('input');
+
+          await TYPE_WITH_CALENDAR.closed(input, 'invalid date');
+          onValueSettledSpy.mockClear();
+          await user.tab();
+
+          expect(getByRole('button', { name: 'Clear' })).toHaveFocus();
+
+          await user.tab({ shift: true });
+
+          expect(input).toHaveFocus();
+          expect(onValueSettledSpy).not.toHaveBeenCalled();
+
+          await user.click(getByTestId('outside'));
+
+          expect(onValueSettledSpy).toHaveBeenCalledTimes(1);
+          expect(onValueSettledSpy).toHaveBeenCalledWith(
+            expect.objectContaining({ inputValue: 'invalid date', valid: false })
+          );
+        });
+
+        it('reports a clear from the keyboard on the clear button only once, even after focus leaves the field', async () => {
+          const onValueSettledSpy = jest.fn();
+          const { getByRole, getByTestId } = render(
+            <TabExample
+              Component={Component}
+              hasTrigger={hasTrigger}
+              onValueSettled={onValueSettledSpy}
+            />
+          );
+          const input = getByTestId('input');
+
+          await user.tab();
+          await user.tab();
+
+          expect(getByRole('button', { name: 'Clear' })).toHaveFocus();
+
+          await user.keyboard('{Enter}');
+
+          expect(input).toHaveFocus();
+          expect(input).toHaveValue('');
+
+          await user.click(getByTestId('outside'));
+
+          expect(onValueSettledSpy).toHaveBeenCalledTimes(1);
+          expect(onValueSettledSpy).toHaveBeenCalledWith({
+            date: undefined,
+            inputValue: '',
+            valid: true
+          });
+        });
+      });
+    });
+
+    it('closes an open calendar on Tab from the input onto the clear button', async () => {
+      const { getByRole, getByTestId } = render(
+        <TabExample Component={ClearableInput} isAnimated={false} />
+      );
+
+      await user.click(getByTestId('input'));
+      expect(getByRole('dialog', { hidden: true })).toHaveAttribute('data-test-open', 'true');
+
+      await user.tab();
+
+      expect(getByRole('button', { name: 'Clear' })).toHaveFocus();
+      expect(getByRole('dialog', { hidden: true })).toHaveAttribute('data-test-open', 'false');
+    });
+
+    it('settles once when the calendar is open and Tab moves straight past the field', async () => {
+      const onValueSettledSpy = jest.fn();
+      const { getByTestId } = render(
+        <>
+          <DatePicker
+            value={DEFAULT_DATE}
+            onChange={onChangeSpy}
+            onValueSettled={onValueSettledSpy}
+          >
+            <input data-test-id="input" />
+          </DatePicker>
+          <button data-test-id="outside" type="button">
+            Outside
+          </button>
+        </>
+      );
+      const input = getByTestId('input');
+
+      await TYPE_WITH_CALENDAR.open(input, 'invalid date');
+      onValueSettledSpy.mockClear();
+      await user.tab();
+
+      expect(getByTestId('outside')).toHaveFocus();
+      expect(onValueSettledSpy).toHaveBeenCalledTimes(1);
+      expect(onValueSettledSpy).toHaveBeenCalledWith(
+        expect.objectContaining({ valid: false, reason: 'malformed' })
+      );
+    });
+  });
 });
