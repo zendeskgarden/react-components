@@ -5,7 +5,7 @@ Single-package repo for `@zendeskgarden/react-components`. Source lives in `src/
 ## Setup
 
 - Use the Node.js version in `.node-version` and the pnpm version in `package.json` (`packageManager`).
-- Run `pnpm install`. If a script warns that `node_modules` is out of sync with the lockfile, run it again.
+- Run `pnpm install`. If a script warns that `node_modules` is out of sync with the lockfile, run `pnpm install` again.
 
 ## Commands
 
