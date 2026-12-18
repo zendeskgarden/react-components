@@ -521,7 +521,7 @@ export function useDatePickerRange({
         previousActiveElementRef.current = document.activeElement;
       };
 
-      const handleClick = () => {
+      const handleClick = (e: React.MouseEvent) => {
         if (!hasDialog || isDisabledOrReadOnly(field)) {
           return;
         }
@@ -531,7 +531,12 @@ export function useDatePickerRange({
         previousActiveElementRef.current = null;
 
         if (
-          shouldOpenOnGroupClick({ isOpen, previousActiveElement, widgetRefs: getWidgetRefs() })
+          shouldOpenOnGroupClick({
+            isOpen,
+            target: e.target,
+            previousActiveElement,
+            widgetRefs: getWidgetRefs()
+          })
         ) {
           setIsOpen(true);
         }

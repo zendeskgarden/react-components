@@ -1673,6 +1673,22 @@ describe('DatePickerRange', () => {
 
     describe.each(['start', 'end'] as const)('for %s', field => {
       describe.each(COMPOSITIONS)('with $name', ({ renderField }) => {
+        it("clears the field without opening the dialog when the field's clear button is clicked", async () => {
+          const onValueSettledSpy = jest.fn();
+          const { getByRole, getByTestId } = render(
+            <CompositionExample
+              field={field}
+              renderField={renderField(field)}
+              onValueSettled={onValueSettledSpy}
+            />
+          );
+
+          await user.click(getByRole('button', { name: 'Clear' }));
+
+          expect(getByRole('dialog', { hidden: true })).toHaveAttribute('data-test-open', 'false');
+          expect(getByTestId(field)).toHaveValue('');
+        });
+
         it('waits to settle until focus leaves the field past its clear button', async () => {
           const onValueSettledSpy = jest.fn();
           const { getByRole, getByTestId } = render(

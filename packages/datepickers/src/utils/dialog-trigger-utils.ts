@@ -45,20 +45,25 @@ export const resolveWidgetBlur = ({
     : { shouldSettle: false, shouldClose: false };
 
 /**
- * For a click on a field's group, not the field itself: true only when the click arrives from
- * outside the widget, so a click on a button inside the group (e.g. a `ClearableInput`'s clear
- * button) bubbling up to it doesn't open the dialog.
+ * For a click on a field's group, not the field itself: true only when the click is the group's
+ * own. Not one bubbling up from a control inside it (e.g. a `ClearableInput`'s clear button,
+ * which should only clear the field), and not one that lands while focus is inside the widget
+ * (e.g. clicking the group around a focused field, which is the field's own click semantics).
  */
 export const shouldOpenOnGroupClick = ({
   isOpen,
+  target,
   previousActiveElement,
   widgetRefs
 }: {
   isOpen: boolean;
+  target: EventTarget | null;
   previousActiveElement: Element | null;
   widgetRefs: RefObject<HTMLElement | null>[];
 }): boolean =>
-  !isOpen && (!previousActiveElement || !isInsideWidget(previousActiveElement, widgetRefs));
+  !isOpen &&
+  !(target instanceof Element && target.closest('button')) &&
+  (!previousActiveElement || !isInsideWidget(previousActiveElement, widgetRefs));
 
 /** Shared shape for every toolbar paddle getter across both `useDatePicker` and `useDatePickerRange`. */
 export const composeActionButtonProps = (
