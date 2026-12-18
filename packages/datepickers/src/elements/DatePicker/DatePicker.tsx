@@ -86,7 +86,6 @@ export const DatePicker = forwardRef<HTMLDivElement, IDatePickerProps>((props, c
       element={Child}
       refKey={refKey!}
       referenceRef={referenceRef}
-      hasTrigger={hasTrigger}
       ref={mergeRefs([inputRef, Child.ref ? Child.ref : null])}
     />
   );

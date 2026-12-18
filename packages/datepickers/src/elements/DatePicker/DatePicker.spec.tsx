@@ -6,6 +6,7 @@
  */
 
 import React, { useState } from 'react';
+import styled from 'styled-components';
 import userEvent from '@testing-library/user-event';
 import { RenderResult, render, fireEvent, waitFor } from 'garden-test-utils';
 import { addDays } from 'date-fns/addDays';
@@ -773,6 +774,35 @@ describe('DatePicker', () => {
 
         expect(inner).toHaveAttribute('role', 'group');
         expect(inner).toHaveAttribute('aria-label', 'Custom');
+      });
+
+      describe('with a ClearableInput that is wrapped or styled', () => {
+        const WrappedClearableInput = React.forwardRef<
+          HTMLInputElement,
+          React.ComponentProps<typeof ClearableInput>
+        >((props, ref) => <ClearableInput {...props} ref={ref} />);
+
+        WrappedClearableInput.displayName = 'WrappedClearableInput';
+
+        const StyledClearableInput = styled(ClearableInput)``;
+
+        it.each([
+          ['wrapped', WrappedClearableInput],
+          ['styled()', StyledClearableInput]
+        ] as const)(
+          'keeps a single labelled group around a %s ClearableInput child and the calendar button',
+          (_, Component) => {
+            const { getByRole, getAllByRole, getByTestId } = renderInField(
+              <Component data-test-id="input" />
+            );
+            const groups = getAllByRole('group');
+
+            expect(groups).toHaveLength(1);
+            expect(groups[0]).toContainElement(getByTestId('input'));
+            expect(groups[0]).toContainElement(getByRole('button', { name: CHOOSE_DATE }));
+            expect(groups[0]).toHaveAccessibleName('Date');
+          }
+        );
       });
 
       it('keeps a single labelled group around a plain Input child', () => {

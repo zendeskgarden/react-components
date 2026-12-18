@@ -1899,6 +1899,60 @@ describe('DatePickerRange', () => {
       expect(groups[1]).toContainElement(getByTestId('end-trigger'));
     });
 
+    describe('with a ClearableInput that is wrapped or styled', () => {
+      const WrappedClearableInput = React.forwardRef<
+        HTMLInputElement,
+        React.ComponentProps<typeof ClearableInput>
+      >((props, ref) => <ClearableInput {...props} ref={ref} />);
+
+      WrappedClearableInput.displayName = 'WrappedClearableInput';
+
+      const StyledClearableInput = styled(ClearableInput)``;
+
+      it.each([
+        ['wrapped', WrappedClearableInput],
+        ['styled()', StyledClearableInput]
+      ] as const)(
+        'keeps a single labelled group per field inside StartGroup/EndGroup for a %s ClearableInput',
+        (_, Component) => {
+          const { getAllByRole, getByTestId } = render(
+            <DatePickerRange>
+              <Field>
+                <Field.Label>Start date</Field.Label>
+                <DatePickerRange.StartGroup>
+                  <DatePickerRange.Start>
+                    <Component data-test-id="start" />
+                  </DatePickerRange.Start>
+                  <DatePickerRange.Trigger data-test-id="start-trigger" />
+                </DatePickerRange.StartGroup>
+              </Field>
+              <Field>
+                <Field.Label>End date</Field.Label>
+                <DatePickerRange.EndGroup>
+                  <DatePickerRange.End>
+                    <Component data-test-id="end" />
+                  </DatePickerRange.End>
+                  <DatePickerRange.Trigger data-test-id="end-trigger" />
+                </DatePickerRange.EndGroup>
+              </Field>
+              <DatePickerRange.Dialog>
+                <DatePickerRange.Calendar />
+              </DatePickerRange.Dialog>
+            </DatePickerRange>
+          );
+          const groups = getAllByRole('group');
+
+          expect(groups).toHaveLength(2);
+          expect(groups[0]).toHaveAccessibleName('Start date');
+          expect(groups[0]).toContainElement(getByTestId('start'));
+          expect(groups[0]).toContainElement(getByTestId('start-trigger'));
+          expect(groups[1]).toHaveAccessibleName('End date');
+          expect(groups[1]).toContainElement(getByTestId('end'));
+          expect(groups[1]).toContainElement(getByTestId('end-trigger'));
+        }
+      );
+    });
+
     it("keeps a consumer's own ClearableInput wrapperProps, alongside Start's blur handling", async () => {
       const onWrapperBlur = jest.fn();
       const onValueSettledSpy = jest.fn();

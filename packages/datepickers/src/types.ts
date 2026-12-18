@@ -438,8 +438,6 @@ export interface IDatePickerInputProps {
   refKey: string;
   /** Receives the element under `refKey`, when `refKey` isn't `'ref'`. **/
   referenceRef: RefObject<HTMLElement | null>;
-  /** Whether the input sits inside DatePicker's own group, alongside a trigger button. */
-  hasTrigger?: boolean;
 }
 
 export interface IDatePickerRangeMonthProps extends Omit<

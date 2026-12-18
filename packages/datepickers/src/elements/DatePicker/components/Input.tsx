@@ -7,13 +7,11 @@
 
 import { cloneElement, forwardRef } from 'react';
 import { mergeRefs } from 'react-merge-refs';
-import { ClearableInput } from '@zendeskgarden/react-forms';
 import useDatePickerContext from '../utils/useDatePickerContext';
-import { NESTED_GROUP_PROPS } from '../../../utils/nested-group-utils';
 import { IDatePickerInputProps } from '../../../types';
 
 export const Input = forwardRef<HTMLInputElement, IDatePickerInputProps>(
-  ({ element, refKey, referenceRef, hasTrigger = false }, ref) => {
+  ({ element, refKey, referenceRef }, ref) => {
     const { getInputProps } = useDatePickerContext();
     const inputProps = getInputProps({
       ref,
@@ -29,13 +27,7 @@ export const Input = forwardRef<HTMLInputElement, IDatePickerInputProps>(
       autoComplete: element.props.autoComplete
     });
 
-    // Inside DatePicker's own labelled group, a ClearableInput's doesn't repeat it.
-    return cloneElement(
-      element,
-      hasTrigger && element.type === ClearableInput
-        ? { ...inputProps, wrapperProps: { ...NESTED_GROUP_PROPS, ...element.props.wrapperProps } }
-        : inputProps
-    );
+    return cloneElement(element, inputProps);
   }
 );
 
