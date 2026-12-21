@@ -83,6 +83,13 @@ TestCombobox.displayName = 'TestCombobox';
 describe('Combobox', () => {
   const user = userEvent.setup();
 
+  // The editable input is hidden from role queries in jsdom until focus.
+  const revealEditableInput = (container: HTMLElement, isEditable: boolean) => {
+    if (isEditable) {
+      fireEvent.focus(container.querySelector('[data-garden-id="dropdowns.combobox.trigger"]')!);
+    }
+  };
+
   it('renders, opens and selects outside of a Field component', async () => {
     const onChange = vi.fn();
     const { container, getByRole } = render(
@@ -658,6 +665,54 @@ describe('Combobox', () => {
   });
 
   describe('validation', () => {
+    it.each([true, false])('updates `aria-invalid` on the combobox (isEditable=%s)', isEditable => {
+      const { container, getByRole, rerender } = render(
+        <TestCombobox isEditable={isEditable} validation="error" />
+      );
+
+      revealEditableInput(container, isEditable);
+      const combobox = getByRole('combobox', { name: 'Label' });
+
+      expect(combobox).toHaveAttribute('aria-invalid', 'true');
+
+      rerender(<TestCombobox isEditable={isEditable} validation="success" />);
+      expect(combobox).toHaveAttribute('aria-invalid', 'false');
+
+      rerender(<TestCombobox isEditable={isEditable} validation="warning" />);
+      expect(combobox).toHaveAttribute('aria-invalid', 'true');
+
+      rerender(<TestCombobox isEditable={isEditable} />);
+      expect(combobox).toHaveAttribute('aria-invalid', 'false');
+    });
+
+    it('validates a standalone trigger without generating a description', () => {
+      const { getByRole } = render(
+        <Combobox isEditable={false} aria-label="Fruit" validation="error" />
+      );
+      const trigger = getByRole('combobox', { name: 'Fruit' });
+
+      expect(trigger).not.toHaveAttribute('aria-describedby');
+      expect(trigger).toHaveAttribute('aria-invalid', 'true');
+    });
+
+    it('preserves explicit editable input overrides for description and validation', () => {
+      const { container, getByRole } = render(
+        <>
+          <span id="custom">Custom description</span>
+          <TestCombobox
+            validation="error"
+            inputProps={{ 'aria-describedby': 'custom', 'aria-invalid': false }}
+          />
+        </>
+      );
+
+      revealEditableInput(container, true);
+      const input = getByRole('combobox', { name: 'Label' });
+
+      expect(input).toHaveAccessibleDescription('Custom description');
+      expect(input).toHaveAttribute('aria-invalid', 'false');
+    });
+
     it('renders `success` styling as expected', () => {
       const { getByTestId } = render(<TestCombobox validation="success" />);
       const combobox = getByTestId('combobox');
@@ -1126,10 +1181,11 @@ describe('Combobox', () => {
     });
 
     it('updates `for` and click behavior when toggling `isEditable` without dropping label `id`', async () => {
-      const { getByTestId, rerender } = render(<TestCombobox isEditable />);
-      const label = getByTestId('label');
+      const { getByRole, getByText, getByTestId, rerender } = render(<TestCombobox isEditable />);
+      const label = getByText('Label');
       const input = getByTestId('input');
       const trigger = getByTestId('combobox').firstChild as HTMLElement;
+      const description = `${getByText('Hint').id} ${getByRole('alert').id}`;
       const calls: string[] = [];
       const origSet = label.setAttribute.bind(label);
       const origRemove = label.removeAttribute.bind(label);
@@ -1159,6 +1215,10 @@ describe('Combobox', () => {
 
       await user.click(label);
       expect(trigger).toHaveFocus();
+      expect(trigger).toHaveAttribute('aria-describedby', description);
+      expect(trigger).toHaveAttribute('aria-invalid', 'false');
+      expect(input).not.toHaveAttribute('aria-describedby');
+      expect(input).not.toHaveAttribute('aria-invalid');
 
       calls.splice(0);
       rerender(<TestCombobox isEditable />);
@@ -1169,6 +1229,10 @@ describe('Combobox', () => {
 
       await user.click(label);
       expect(input).toHaveFocus();
+      expect(input).toHaveAttribute('aria-describedby', description);
+      expect(input).toHaveAttribute('aria-invalid', 'false');
+      expect(trigger).not.toHaveAttribute('aria-describedby');
+      expect(trigger).not.toHaveAttribute('aria-invalid');
     });
 
     it('aligns IDs and ARIA references from `<Field id>`', () => {
@@ -1218,42 +1282,53 @@ describe('Combobox', () => {
       expect(input).toHaveAttribute('aria-labelledby', 'combo-id--label');
     });
 
-    it('updates `aria-describedby` when `Field.Hint` and `Field.Message` mount and unmount', () => {
-      const DynamicField = ({
-        showHint,
-        showMessage
-      }: {
-        showHint: boolean;
-        showMessage: boolean;
-      }) => (
-        <Field id="dyn">
+    it('uses the Combobox id before the Field id for the trigger description', () => {
+      const { getByRole } = render(
+        <Field id="field-id">
           <Field.Label>Fruit</Field.Label>
-          {showHint ? <Field.Hint>Hint</Field.Hint> : null}
-          <Combobox
-            inputProps={{ 'data-test-id': 'input' } as InputHTMLAttributes<HTMLInputElement>}
-          />
-          {showMessage ? <Field.Message>Message</Field.Message> : null}
+          <Field.Hint>Hint</Field.Hint>
+          <Combobox id="combo-id" isEditable={false} />
+          <Field.Message>Message</Field.Message>
         </Field>
       );
-      const { getByTestId, rerender } = render(
-        <DynamicField showHint={false} showMessage={false} />
-      );
-      const input = getByTestId('input');
+      const trigger = getByRole('combobox', { name: 'Fruit' });
 
-      expect(input).not.toHaveAttribute('aria-describedby');
-
-      rerender(<DynamicField showHint showMessage={false} />);
-      expect(input).toHaveAttribute('aria-describedby', 'dyn--hint');
-
-      rerender(<DynamicField showHint showMessage />);
-      expect(input).toHaveAttribute('aria-describedby', 'dyn--hint dyn--message');
-
-      rerender(<DynamicField showHint={false} showMessage />);
-      expect(input).toHaveAttribute('aria-describedby', 'dyn--message');
-
-      rerender(<DynamicField showHint={false} showMessage={false} />);
-      expect(input).not.toHaveAttribute('aria-describedby');
+      expect(trigger).toHaveAttribute('aria-describedby', 'combo-id--hint combo-id--message');
+      expect(trigger).toHaveAccessibleDescription('Hint Message');
     });
+
+    it.each([true, false])(
+      'updates `aria-describedby` when `Field.Hint` and `Field.Message` mount and unmount (isEditable=%s)',
+      isEditable => {
+        const DynamicField = ({ hint, message }: { hint?: boolean; message?: boolean }) => (
+          <Field id="dyn">
+            <Field.Label>Fruit</Field.Label>
+            {hint ? <Field.Hint>Hint</Field.Hint> : null}
+            <Combobox isEditable={isEditable} />
+            {message ? <Field.Message>Message</Field.Message> : null}
+          </Field>
+        );
+        const { container, getByRole, rerender } = render(<DynamicField />);
+
+        revealEditableInput(container, isEditable);
+        const combobox = getByRole('combobox', { name: 'Fruit' });
+
+        expect(combobox).not.toHaveAttribute('aria-describedby');
+
+        rerender(<DynamicField hint />);
+        expect(combobox).toHaveAttribute('aria-describedby', 'dyn--hint');
+
+        rerender(<DynamicField hint message />);
+        expect(combobox).toHaveAttribute('aria-describedby', 'dyn--hint dyn--message');
+        expect(combobox).toHaveAccessibleDescription('Hint Message');
+
+        rerender(<DynamicField message />);
+        expect(combobox).toHaveAttribute('aria-describedby', 'dyn--message');
+
+        rerender(<DynamicField />);
+        expect(combobox).not.toHaveAttribute('aria-describedby');
+      }
+    );
 
     it('keeps `role="alert"` and wires the generated message id by default on `Field.Message`', () => {
       const { container, getByRole } = render(
@@ -1342,17 +1417,6 @@ describe('Combobox', () => {
   });
 
   describe('accessible name', () => {
-    /*
-     * The editable input carries `hidden` until focus (in jsdom that hides it
-     * from `computeAccessibleName`). Focus the trigger first so `getByRole`
-     * computes the accessible name in editable mode too.
-     */
-    const revealEditableInput = (container: HTMLElement, isEditable: boolean) => {
-      if (isEditable) {
-        fireEvent.focus(container.querySelector('[data-garden-id="dropdowns.combobox.trigger"]')!);
-      }
-    };
-
     const renderServerHost = (element: ReactElement) => {
       const host = document.createElement('div');
 

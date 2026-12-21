@@ -25,6 +25,7 @@ import { useGardenTheme } from '../../theming/utils/useGardenTheme';
 import { useText } from '../../theming/utils/useText';
 import { useWindow } from '../../theming/utils/useWindow';
 import { IComboboxProps, IOptionProps, VALIDATION } from '../../types/elements';
+import { isInvalid } from '../../utils/form/isInvalid';
 import { StyledCombobox } from '../../views/dropdown/StyledCombobox';
 import { StyledContainer } from '../../views/dropdown/StyledContainer';
 import { StyledInput } from '../../views/dropdown/StyledInput';
@@ -244,8 +245,21 @@ export const Combobox = forwardRef<HTMLDivElement, IComboboxProps>(
       }
     }) as HTMLAttributes<HTMLDivElement>;
 
+    // The container only describes the editable input. Use its retained IDs for the trigger.
+    const descriptionIds = [];
+
+    if (!isEditable && hasHint) {
+      descriptionIds.push(getHintProps().id);
+    }
+
+    if (!isEditable && hasMessage) {
+      descriptionIds.push(getMessageProps().id);
+    }
+
+    const triggerDescription = descriptionIds.join(' ') || undefined;
+    const invalid = isInvalid(validation);
     const inputProps = {
-      'aria-invalid': validation === 'error' || validation === 'warning',
+      'aria-invalid': isEditable ? invalid : undefined,
       hidden: isInputHidden,
       placeholder,
       ...(getInputProps({
@@ -369,6 +383,8 @@ export const Combobox = forwardRef<HTMLDivElement, IComboboxProps>(
             $maxHeight={maxHeight}
             $focusInset={focusInset}
             $validation={validation}
+            aria-describedby={triggerDescription}
+            aria-invalid={isEditable ? undefined : invalid}
             {...triggerProps}
             {...(isEditable ? undefined : nameProps)}
             data-garden-id={COMPONENT_IDS['dropdowns.combobox.trigger']}

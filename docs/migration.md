@@ -222,6 +222,9 @@ exported as deprecated aliases.
   `inputProps={{ 'aria-labelledby': undefined }}` no longer removes the reference
   to `Field.Label`. `listboxAriaLabel` names the listbox only, not the combobox.
   In development, Garden warns once when a `Combobox` has no accessible name.
+- With `isEditable={false}`, `Combobox` now associates `Field.Hint` and
+  `Field.Message` with the trigger through `aria-describedby` and sets
+  `aria-invalid` on the trigger from `validation`.
 - In tests, prefer `getByRole('combobox', { name })` to find the combobox. Tests
   that use `getByLabelText` now get the `role="combobox"` element in both modes
   instead of the wrapper.
