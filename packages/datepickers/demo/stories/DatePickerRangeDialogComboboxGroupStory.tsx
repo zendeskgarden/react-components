@@ -42,8 +42,8 @@ const StyledWrapper = styled.div`
   position: relative;
 `;
 
-/* Content provides the stacking context the joined groups need; the layout here is the story's own */
-const StyledFlexContainer = styled(DatePickerRange.Content)<{ $isCompact?: boolean }>`
+/* FieldsWrapper provides the stacking context the joined groups need; the layout here is the story's own */
+const StyledFlexContainer = styled(DatePickerRange.FieldsWrapper)<{ $isCompact?: boolean }>`
   display: flex;
   position: relative;
   flex-wrap: wrap;

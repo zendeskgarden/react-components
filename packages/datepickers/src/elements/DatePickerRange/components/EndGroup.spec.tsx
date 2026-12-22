@@ -17,7 +17,7 @@ jest.useFakeTimers();
 describe('DatePickerRange.EndGroup', () => {
   const user = userEvent.setup({ delay: null });
 
-  const renderInContent = ({
+  const renderInFieldsWrapper = ({
     isEdgeToEdge,
     start = {},
     end = {}
@@ -28,7 +28,7 @@ describe('DatePickerRange.EndGroup', () => {
   } = {}) =>
     render(
       <DatePickerRange>
-        <DatePickerRange.Content isEdgeToEdge={isEdgeToEdge}>
+        <DatePickerRange.FieldsWrapper isEdgeToEdge={isEdgeToEdge}>
           <DatePickerRange.StartGroup data-test-id="start-group">
             <DatePickerRange.Start>
               <Input {...start} />
@@ -39,11 +39,11 @@ describe('DatePickerRange.EndGroup', () => {
               <Input {...end} />
             </DatePickerRange.End>
           </DatePickerRange.EndGroup>
-        </DatePickerRange.Content>
+        </DatePickerRange.FieldsWrapper>
       </DatePickerRange>
     );
 
-  const renderOutsideContent = () =>
+  const renderOutsideFieldsWrapper = () =>
     render(
       <DatePickerRange>
         <DatePickerRange.StartGroup data-test-id="start-group">
@@ -104,9 +104,9 @@ describe('DatePickerRange.EndGroup', () => {
     expect(getByRole('dialog', { hidden: true })).toHaveAttribute('data-test-open', 'true');
   });
 
-  describe('when joined edge to edge in Content', () => {
+  describe('when joined edge to edge in FieldsWrapper', () => {
     it('zeroes its leading corner radius, so it shares one border with the preceding StartGroup', () => {
-      const { getByTestId } = renderInContent({ isEdgeToEdge: true });
+      const { getByTestId } = renderInFieldsWrapper({ isEdgeToEdge: true });
 
       expect(getByTestId('end-group')).toHaveStyleRule('border-start-start-radius', '0', {
         modifier: '&&'
@@ -117,7 +117,7 @@ describe('DatePickerRange.EndGroup', () => {
     });
 
     it('overlaps the preceding StartGroup by one border width, so the two share a single visible border', () => {
-      const { getByTestId } = renderInContent({ isEdgeToEdge: true });
+      const { getByTestId } = renderInFieldsWrapper({ isEdgeToEdge: true });
 
       expect(getByTestId('end-group')).toHaveStyleRule(
         'margin-inline-start',
@@ -127,7 +127,7 @@ describe('DatePickerRange.EndGroup', () => {
     });
 
     it("widens by that border width, so the overlap doesn't leave its Field's last pixel uncovered past the trailing edge", () => {
-      const { getByTestId } = renderInContent({ isEdgeToEdge: true });
+      const { getByTestId } = renderInFieldsWrapper({ isEdgeToEdge: true });
 
       expect(getByTestId('end-group')).toHaveStyleRule(
         'width',
@@ -137,7 +137,7 @@ describe('DatePickerRange.EndGroup', () => {
     });
 
     it('declares its z-index once, from a level one above its validation level at rest, which each state changes', () => {
-      const { getByTestId } = renderInContent({ isEdgeToEdge: true });
+      const { getByTestId } = renderInFieldsWrapper({ isEdgeToEdge: true });
 
       expect(getByTestId('end-group')).toHaveStyleRule(
         '--zd-joined-group-z-index',
@@ -156,7 +156,7 @@ describe('DatePickerRange.EndGroup', () => {
     it.each(['success', 'warning', 'error'] as const)(
       'sits above StartGroup at rest when only this field shows %s validation, so StartGroup does not cover its colored border',
       validation => {
-        const { getByTestId } = renderInContent({ isEdgeToEdge: true, end: { validation } });
+        const { getByTestId } = renderInFieldsWrapper({ isEdgeToEdge: true, end: { validation } });
 
         expect(getByTestId('end-group')).toHaveStyleRule(
           '--zd-input-group-validation-z-index',
@@ -170,7 +170,7 @@ describe('DatePickerRange.EndGroup', () => {
     );
 
     it("keeps forms' own transition, leaving z-index out, so a focused group rises before its focus ring draws over a hovered neighbor", () => {
-      const { getByTestId } = renderInContent({ isEdgeToEdge: true });
+      const { getByTestId } = renderInFieldsWrapper({ isEdgeToEdge: true });
       const group = getByTestId('end-group');
 
       expect(group).not.toHaveStyleRule('transition', expect.anything(), { modifier: '&&' });
@@ -180,7 +180,7 @@ describe('DatePickerRange.EndGroup', () => {
     it.each(['border-color 0.25s ease-in-out', 'box-shadow 0.1s ease-in-out'])(
       "transitions %s, from forms' unified-group transition",
       transition => {
-        const { getByTestId } = renderInContent({ isEdgeToEdge: true });
+        const { getByTestId } = renderInFieldsWrapper({ isEdgeToEdge: true });
 
         expect(getByTestId('end-group')).toHaveStyleRule(
           'transition',
@@ -190,7 +190,7 @@ describe('DatePickerRange.EndGroup', () => {
     );
 
     it('rises on hover above an abutting group, even a validated one, as InputGroup lifts a hovered item over a validated input', () => {
-      const { getByTestId } = renderInContent({ isEdgeToEdge: true });
+      const { getByTestId } = renderInFieldsWrapper({ isEdgeToEdge: true });
 
       expect(getByTestId('end-group')).toHaveStyleRule('--zd-joined-group-z-index', '3', {
         modifier: '&&:hover'
@@ -198,15 +198,15 @@ describe('DatePickerRange.EndGroup', () => {
     });
 
     it('rises above a hovered neighbor on focus-within, so a focused border is never re-covered by a merely-hovered one', () => {
-      const { getByTestId } = renderInContent({ isEdgeToEdge: true });
+      const { getByTestId } = renderInFieldsWrapper({ isEdgeToEdge: true });
 
       expect(getByTestId('end-group')).toHaveStyleRule('--zd-joined-group-z-index', '4', {
         modifier: '&&:focus-within'
       });
     });
 
-    it('drops below an enabled StartGroup while disabled, even with validation or on hover, without going below 0, so an opaque Field background between it and Content cannot cover it', () => {
-      const { getByTestId } = renderInContent({
+    it('drops below an enabled StartGroup while disabled, even with validation or on hover, without going below 0, so an opaque Field background between it and FieldsWrapper cannot cover it', () => {
+      const { getByTestId } = renderInFieldsWrapper({
         isEdgeToEdge: true,
         end: { validation: 'error', disabled: true }
       });
@@ -218,8 +218,8 @@ describe('DatePickerRange.EndGroup', () => {
   });
 
   describe.each([
-    ['outside Content', renderOutsideContent],
-    ['in Content without isEdgeToEdge', () => renderInContent()]
+    ['outside FieldsWrapper', renderOutsideFieldsWrapper],
+    ['in FieldsWrapper without isEdgeToEdge', () => renderInFieldsWrapper()]
   ])('when not joined (%s)', (_, renderUnjoined) => {
     it('applies no join overrides', () => {
       const { getByTestId } = renderUnjoined();

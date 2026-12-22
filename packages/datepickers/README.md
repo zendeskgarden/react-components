@@ -323,21 +323,21 @@ dialog without calendar buttons, which the fields still open.
 ### Joining the range fields
 
 To join the `StartGroup` and `EndGroup` from the dialog example into one
-control, wrap them in a `DatePickerRange.Content` with `isEdgeToEdge`. The two
-groups then share one border, and `Content` keeps the right border on top
-where they meet: a focused or hovered field's, then a validated field's, and
-never a disabled field's over an enabled one.
+control, wrap them in a `DatePickerRange.FieldsWrapper` with `isEdgeToEdge`.
+The two groups then share one border, and `FieldsWrapper` keeps the right
+border on top where they meet: a focused or hovered field's, then a validated
+field's, and never a disabled field's over an enabled one.
 
-`Content` renders a plain `div` with no role, so keep the range in a `Fieldset`
-for its accessible name. It doesn't apply any layout, so style it as you need,
-e.g. as a flex row. Set `isEdgeToEdge` only while the fields sit side by side,
-not once they wrap onto separate lines.
+`FieldsWrapper` renders a plain `div` with no role, so keep the range in a
+`Fieldset` for its accessible name. It doesn't apply any layout, so style it as
+you need, e.g. as a flex row. Set `isEdgeToEdge` only while the fields sit side
+by side, not once they wrap onto separate lines.
 
 ```jsx
 <DatePickerRange startValue={startValue} endValue={endValue} onChange={onChange}>
   <Fieldset>
     <Fieldset.Legend>Date range</Fieldset.Legend>
-    <DatePickerRange.Content isEdgeToEdge style={{ display: 'flex' }}>
+    <DatePickerRange.FieldsWrapper isEdgeToEdge style={{ display: 'flex' }}>
       <Field>
         <Field.Label hidden>Start date</Field.Label>
         <DatePickerRange.StartGroup>
@@ -356,7 +356,7 @@ not once they wrap onto separate lines.
           <DatePickerRange.Trigger toggleCalendarLabel="Choose end date" />
         </DatePickerRange.EndGroup>
       </Field>
-    </DatePickerRange.Content>
+    </DatePickerRange.FieldsWrapper>
   </Fieldset>
   <DatePickerRange.Dialog>
     <DatePickerRange.Calendar />

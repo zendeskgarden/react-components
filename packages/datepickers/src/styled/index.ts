@@ -27,4 +27,4 @@ export { StyledDayCell } from './StyledDayCell';
 export { StyledCalendarItem } from './StyledCalendarItem';
 export { StyledHighlight } from './StyledHighlight';
 export { StyledJoinedGroup } from './StyledJoinedGroup';
-export { StyledRangeContent } from './StyledRangeContent';
+export { StyledRangeFieldsWrapper } from './StyledRangeFieldsWrapper';

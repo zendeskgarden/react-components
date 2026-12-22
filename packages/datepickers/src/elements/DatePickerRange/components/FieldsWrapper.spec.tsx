@@ -9,11 +9,13 @@ import React from 'react';
 import { render } from 'garden-test-utils';
 import { DatePickerRange } from '../DatePickerRange';
 
-describe('DatePickerRange.Content', () => {
-  const renderContent = (props: React.ComponentProps<typeof DatePickerRange.Content> = {}) =>
+describe('DatePickerRange.FieldsWrapper', () => {
+  const renderFieldsWrapper = (
+    props: React.ComponentProps<typeof DatePickerRange.FieldsWrapper> = {}
+  ) =>
     render(
       <DatePickerRange>
-        <DatePickerRange.Content data-test-id="content" {...props}>
+        <DatePickerRange.FieldsWrapper data-test-id="fields-wrapper" {...props}>
           <DatePickerRange.StartGroup data-test-id="start-group">
             <DatePickerRange.Start>
               <input />
@@ -24,36 +26,36 @@ describe('DatePickerRange.Content', () => {
               <input />
             </DatePickerRange.End>
           </DatePickerRange.EndGroup>
-        </DatePickerRange.Content>
+        </DatePickerRange.FieldsWrapper>
       </DatePickerRange>
     );
 
   it('renders a themeable div with no role, since StartGroup and EndGroup carry the semantics', () => {
-    const { getByTestId } = renderContent();
-    const content = getByTestId('content');
+    const { getByTestId } = renderFieldsWrapper();
+    const fieldsWrapper = getByTestId('fields-wrapper');
 
-    expect(content.nodeName).toBe('DIV');
-    expect(content).toHaveAttribute('data-garden-id', 'datepickers.range_content');
-    expect(content).not.toHaveAttribute('role');
+    expect(fieldsWrapper.nodeName).toBe('DIV');
+    expect(fieldsWrapper).toHaveAttribute('data-garden-id', 'datepickers.range_fields_wrapper');
+    expect(fieldsWrapper).not.toHaveAttribute('role');
   });
 
   it("creates its own stacking context, so the joined groups' z-index levels stay inside it", () => {
-    const { getByTestId } = renderContent();
+    const { getByTestId } = renderFieldsWrapper();
 
-    expect(getByTestId('content')).toHaveStyleRule('isolation', 'isolate');
+    expect(getByTestId('fields-wrapper')).toHaveStyleRule('isolation', 'isolate');
   });
 
   it('does not change layout or positioning, leaving those to the consumer', () => {
-    const { getByTestId } = renderContent();
-    const content = getByTestId('content');
+    const { getByTestId } = renderFieldsWrapper();
+    const fieldsWrapper = getByTestId('fields-wrapper');
 
-    expect(content).not.toHaveStyleRule('display', expect.any(String));
-    expect(content).not.toHaveStyleRule('position', expect.any(String));
-    expect(content).not.toHaveStyleRule('z-index', expect.any(String));
+    expect(fieldsWrapper).not.toHaveStyleRule('display', expect.any(String));
+    expect(fieldsWrapper).not.toHaveStyleRule('position', expect.any(String));
+    expect(fieldsWrapper).not.toHaveStyleRule('z-index', expect.any(String));
   });
 
   it('joins StartGroup and EndGroup when isEdgeToEdge is set', () => {
-    const { getByTestId } = renderContent({ isEdgeToEdge: true });
+    const { getByTestId } = renderFieldsWrapper({ isEdgeToEdge: true });
 
     expect(getByTestId('start-group')).toHaveStyleRule('border-start-end-radius', '0', {
       modifier: '&&'
@@ -64,7 +66,7 @@ describe('DatePickerRange.Content', () => {
   });
 
   it('does not join StartGroup and EndGroup by default', () => {
-    const { getByTestId } = renderContent();
+    const { getByTestId } = renderFieldsWrapper();
 
     expect(getByTestId('start-group')).not.toHaveStyleRule('border-start-end-radius', '0', {
       modifier: '&&'
@@ -75,17 +77,20 @@ describe('DatePickerRange.Content', () => {
   });
 
   it('passes other attributes through to its div', () => {
-    const { getByTestId } = renderContent({ className: 'custom', id: 'range-content' });
-    const content = getByTestId('content');
+    const { getByTestId } = renderFieldsWrapper({
+      className: 'custom',
+      id: 'range-fields-wrapper'
+    });
+    const fieldsWrapper = getByTestId('fields-wrapper');
 
-    expect(content).toHaveClass('custom');
-    expect(content).toHaveAttribute('id', 'range-content');
+    expect(fieldsWrapper).toHaveClass('custom');
+    expect(fieldsWrapper).toHaveAttribute('id', 'range-fields-wrapper');
   });
 
   it('forwards a ref to its own DOM node', () => {
     const ref = React.createRef<HTMLDivElement>();
-    const { getByTestId } = renderContent({ ref });
+    const { getByTestId } = renderFieldsWrapper({ ref });
 
-    expect(ref.current).toBe(getByTestId('content'));
+    expect(ref.current).toBe(getByTestId('fields-wrapper'));
   });
 });

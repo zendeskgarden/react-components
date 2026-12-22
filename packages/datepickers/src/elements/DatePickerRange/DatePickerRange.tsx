@@ -17,7 +17,7 @@ import { StartGroup } from './components/StartGroup';
 import { End } from './components/End';
 import { EndGroup } from './components/EndGroup';
 import { Calendar } from './components/Calendar';
-import { Content } from './components/Content';
+import { FieldsWrapper } from './components/FieldsWrapper';
 import { Trigger } from './components/Trigger';
 import { Dialog } from './components/Dialog';
 
@@ -134,9 +134,9 @@ DatePickerRangeComponent.propTypes = {
 
 export const DatePickerRange = DatePickerRangeComponent as typeof DatePickerRangeComponent & {
   Calendar: typeof Calendar;
-  Content: typeof Content;
   End: typeof End;
   EndGroup: typeof EndGroup;
+  FieldsWrapper: typeof FieldsWrapper;
   Start: typeof Start;
   StartGroup: typeof StartGroup;
   Trigger: typeof Trigger;
@@ -144,9 +144,9 @@ export const DatePickerRange = DatePickerRangeComponent as typeof DatePickerRang
 };
 
 DatePickerRange.Calendar = Calendar;
-DatePickerRange.Content = Content;
 DatePickerRange.End = End;
 DatePickerRange.EndGroup = EndGroup;
+DatePickerRange.FieldsWrapper = FieldsWrapper;
 DatePickerRange.Start = Start;
 DatePickerRange.StartGroup = StartGroup;
 DatePickerRange.Trigger = Trigger;

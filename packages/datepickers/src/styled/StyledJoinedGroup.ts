@@ -11,7 +11,7 @@ import { InputGroup } from '@zendeskgarden/react-forms';
 export interface IStyledJoinedGroupProps {
   /** Which side of the joined control this group sits on */
   $joinSide: 'start' | 'end';
-  /** Joins this group to its sibling: squares the abutting corners and shares one border. Set only inside `DatePickerRange.Content` */
+  /** Joins this group to its sibling: squares the abutting corners and shares one border. Set only inside `DatePickerRange.FieldsWrapper` */
   $isEdgeToEdge?: boolean;
 }
 
@@ -30,15 +30,15 @@ export interface IStyledJoinedGroupProps {
  * `--zd-input-group-validation-z-index`, which forms sets (but doesn't apply) only while the
  * group shows validation; each state below changes it. As with StyledInputGroup's segmented
  * children, a hovered item rises above a validated one, within the stacking context
- * `DatePickerRange.Content` provides. Unlike them, a validated group also rises above a plain
- * one, and focus rises above hover:
+ * `DatePickerRange.FieldsWrapper` provides. Unlike them, a validated group also rises above a
+ * plain one, and focus rises above hover:
  *
  * | disabled | at rest | validated | hovered | focused |
  * | 0        | 1       | 2         | 3       | 4       |
  *
  * A level that ties falls back to DOM order, so EndGroup wins. No level goes below 0: a
- * negative one would paint the group behind any background between it and `Content`, like
- * an opaque `Field`, hiding the whole field.
+ * negative one would paint the group behind any background between it and `FieldsWrapper`,
+ * like an opaque `Field`, hiding the whole field.
  */
 export const StyledJoinedGroup = styled(InputGroup)<IStyledJoinedGroupProps>`
   ${props => {
