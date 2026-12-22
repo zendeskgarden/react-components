@@ -545,7 +545,8 @@ export function useDatePicker({
         tabIndex: isSameDay(date, state.focusedDate) ? 0 : -1,
         'aria-disabled': isDisabled || undefined,
         'aria-current': isCurrentDate ? ('date' as const) : undefined,
-        'aria-selected': isSelected,
+        /** `false` marks a day that can be selected, so an unavailable day leaves it out. */
+        'aria-selected': isSelected || (isDisabled ? undefined : false),
         onClick: composeEventHandlers(onClick, () => handleClick()),
         onKeyDown: composeEventHandlers(onKeyDown, handleKeyDown),
         'data-test-id': 'day',

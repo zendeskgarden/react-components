@@ -1277,7 +1277,8 @@ export function useDatePickerRange({
         tabIndex,
         'aria-current': isCurrentDate ? ('date' as const) : undefined,
         'aria-disabled': isDisabled || undefined,
-        'aria-selected': isSelected,
+        /** `false` marks a day that can be selected, so an unavailable day leaves it out. */
+        'aria-selected': isSelected || (isDisabled ? undefined : false),
         onClick: composeEventHandlers(onClick, (e: React.MouseEvent<HTMLTableCellElement>) =>
           handleClick(e.currentTarget)
         ),

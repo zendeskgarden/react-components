@@ -205,6 +205,48 @@ describe('Month', () => {
       });
     });
 
+    it('omits aria-selected on days outside minValue/maxValue', () => {
+      const { getAllByRole } = render(
+        <Example
+          startValue={DEFAULT_START_VALUE}
+          endValue={DEFAULT_END_VALUE}
+          minValue={new Date(2019, 1, 3)}
+          maxValue={new Date(2019, 2, 7)}
+        />
+      );
+
+      const grids = getAllByRole('grid');
+      const firstMonthDays = getDays(grids[0]);
+      const secondMonthDays = getDays(grids[1]);
+
+      [firstMonthDays[1], secondMonthDays[7]].forEach(day => {
+        // February 2 and March 8, 2019
+        expect(day).toHaveAttribute('aria-disabled', 'true');
+        expect(day).not.toHaveAttribute('aria-selected');
+      });
+      expect(firstMonthDays[2]).toHaveAttribute('aria-selected', 'false'); // February 3, 2019
+      expect(firstMonthDays[4]).toHaveAttribute('aria-selected', 'true'); // February 5, 2019
+      expect(secondMonthDays[4]).toHaveAttribute('aria-selected', 'true'); // March 5, 2019
+      expect(secondMonthDays[6]).toHaveAttribute('aria-selected', 'false'); // March 7, 2019
+    });
+
+    it('omits aria-selected on an endpoint outside minValue/maxValue', () => {
+      const { getAllByRole } = render(
+        <Example
+          startValue={new Date(2019, 1, 1)}
+          endValue={DEFAULT_END_VALUE}
+          minValue={new Date(2019, 1, 3)}
+        />
+      );
+
+      const grids = getAllByRole('grid');
+      const startDay = getDays(grids[0])[0]; // February 1, 2019
+
+      expect(startDay).toHaveAttribute('aria-disabled', 'true');
+      expect(startDay).not.toHaveAttribute('aria-selected');
+      expect(getDays(grids[1])[4]).toHaveAttribute('aria-selected', 'false'); // March 5, 2019
+    });
+
     it('displays "Sun" as default first day of week', () => {
       const { getAllByRole } = render(<Example />);
 

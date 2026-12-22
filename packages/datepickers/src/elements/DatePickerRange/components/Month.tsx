@@ -214,6 +214,9 @@ export const Month = forwardRef<HTMLDivElement, IDatePickerRangeMonthProps>(
         inRangeDescriptionText = endOfRangeText;
       }
 
+      const cellProps = getCellProps({ date });
+      const isCellSelected = !isInvalidDateRange && isSelected;
+
       return (
         // eslint-disable-next-line jsx-a11y/prefer-tag-over-role -- StyledDayCell already renders a <td>; eslint can't see through the styled-component wrapper
         <StyledDayCell
@@ -226,9 +229,10 @@ export const Month = forwardRef<HTMLDivElement, IDatePickerRangeMonthProps>(
             // Still clears any stale hoverDate left from a previously-hovered neighbor.
             setHoverDate(isSelected ? undefined : date);
           }}
-          {...getCellProps({ date })}
-          aria-selected={!isInvalidDateRange && isSelected}
-          data-test-selected={!isInvalidDateRange && isSelected}
+          {...cellProps}
+          // The hook's `aria-disabled` also covers a disabled calendar and days that would move a disabled or read-only value.
+          aria-selected={isCellSelected || (cellProps['aria-disabled'] ? undefined : false)}
+          data-test-selected={isCellSelected}
         >
           <StyledCalendarItem>
             <StyledHighlight

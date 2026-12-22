@@ -783,6 +783,43 @@ describe('Month', () => {
         expect(day).toHaveAttribute('aria-selected', index === 9 ? 'true' : 'false');
       });
     });
+
+    it('omits aria-selected on days outside minValue/maxValue', async () => {
+      const { getAllByRole, getByRole } = render(
+        <Example
+          value={DEFAULT_DATE}
+          onChange={onChangeSpy}
+          minValue={subDays(DEFAULT_DATE, 2)}
+          maxValue={addDays(DEFAULT_DATE, 2)}
+        />
+      );
+
+      await user.click(getByRole('button', { name: CHOOSE_DATE }));
+
+      getAllByRole('gridcell').forEach((day, index) => {
+        if (index === 9) {
+          expect(day).toHaveAttribute('aria-selected', 'true'); // February 5, 2019
+        } else if (index >= 7 && index <= 11) {
+          expect(day).toHaveAttribute('aria-selected', 'false'); // February 3 to 7, 2019
+        } else {
+          expect(day).toHaveAttribute('aria-disabled', 'true');
+          expect(day).not.toHaveAttribute('aria-selected');
+        }
+      });
+    });
+
+    it('keeps aria-selected on a committed value outside minValue/maxValue', async () => {
+      const { getAllByRole, getByRole } = render(
+        <Example value={DEFAULT_DATE} onChange={onChangeSpy} minValue={addDays(DEFAULT_DATE, 2)} />
+      );
+
+      await user.click(getByRole('button', { name: CHOOSE_DATE }));
+
+      const day = getAllByRole('gridcell')[9]; // February 5, 2019
+
+      expect(day).toHaveAttribute('aria-disabled', 'true');
+      expect(day).toHaveAttribute('aria-selected', 'true');
+    });
   });
 
   describe('theming structure', () => {

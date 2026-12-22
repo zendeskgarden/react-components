@@ -980,6 +980,15 @@ describe('DatePickerRange', () => {
           expect(days[10]).not.toHaveAttribute('aria-disabled'); // February 6, 2019
         });
 
+        it('omits aria-selected on days before the start value', () => {
+          const { getAllByRole } = renderExample();
+          const days = getDays(getAllByRole, 0);
+
+          expect(days[8]).not.toHaveAttribute('aria-selected'); // February 4, 2019
+          expect(days[9]).toHaveAttribute('aria-selected', 'true'); // February 5, 2019
+          expect(days[10]).toHaveAttribute('aria-selected', 'false'); // February 6, 2019
+        });
+
         it('does not change either value when a day before the start value is clicked', async () => {
           const { getAllByRole } = renderExample();
 
@@ -1087,6 +1096,15 @@ describe('DatePickerRange', () => {
           expect(days[8]).not.toHaveAttribute('aria-disabled'); // March 4, 2019
           expect(days[9]).not.toHaveAttribute('aria-disabled'); // March 5, 2019
           expect(days[10]).toHaveAttribute('aria-disabled', 'true'); // March 6, 2019
+        });
+
+        it('omits aria-selected on days after the end value', () => {
+          const { getAllByRole } = renderExample();
+          const days = getDays(getAllByRole, 1);
+
+          expect(days[8]).toHaveAttribute('aria-selected', 'false'); // March 4, 2019
+          expect(days[9]).toHaveAttribute('aria-selected', 'true'); // March 5, 2019
+          expect(days[10]).not.toHaveAttribute('aria-selected'); // March 6, 2019
         });
 
         it('does not change either value when a day after the end value is clicked', async () => {
@@ -1292,6 +1310,18 @@ describe('DatePickerRange', () => {
         expect(getDays(getAllByRole, 1)[14]).not.toHaveAttribute('aria-disabled'); // March 10, 2019, after the range
       });
 
+      it('omits aria-selected only on days outside minValue/maxValue', () => {
+        const { getAllByRole } = renderExample({ minValue: new Date(2019, 1, 3) });
+        const firstMonthDays = getDays(getAllByRole, 0);
+
+        expect(firstMonthDays[6]).not.toHaveAttribute('aria-selected'); // February 2, 2019
+        expect(firstMonthDays[7]).toHaveAttribute('aria-selected', 'false'); // February 3, 2019, before the range
+        expect(firstMonthDays[9]).toHaveAttribute('aria-selected', 'true'); // February 5, 2019
+        expect(firstMonthDays[14]).toHaveAttribute('aria-selected', 'false'); // February 10, 2019, within the range
+        expect(getDays(getAllByRole, 1)[9]).toHaveAttribute('aria-selected', 'true'); // March 5, 2019
+        expect(getDays(getAllByRole, 1)[14]).toHaveAttribute('aria-selected', 'false'); // March 10, 2019, after the range
+      });
+
       it('keeps one day as a tab stop', () => {
         const { getAllByRole } = renderExample();
 
@@ -1350,6 +1380,19 @@ describe('DatePickerRange', () => {
 
         expect(days).toHaveLength(59); // February + March 2019
         days.forEach(day => expect(day).toHaveAttribute('aria-disabled', 'true'));
+      });
+
+      it('keeps both values selected, omitting aria-selected on every other day', () => {
+        const { getAllByRole } = renderExample();
+        const selectedDays = [getDays(getAllByRole, 0)[9], getDays(getAllByRole, 1)[9]]; // February 5 and March 5, 2019
+
+        getVisibleDays(getAllByRole).forEach(day => {
+          if (selectedDays.includes(day)) {
+            expect(day).toHaveAttribute('aria-selected', 'true');
+          } else {
+            expect(day).not.toHaveAttribute('aria-selected');
+          }
+        });
       });
 
       it('leaves no day as a tab stop', () => {
