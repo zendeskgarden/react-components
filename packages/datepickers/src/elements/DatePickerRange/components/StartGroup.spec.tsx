@@ -148,22 +148,25 @@ describe('DatePickerRange.StartGroup', () => {
       }
     );
 
-    it.each([
-      [
-        'z-index 0.25s ease-in-out',
-        'so stacking changes on the same schedule as its border colors, like StyledTextInput'
-      ],
-      ['border-color 0.25s ease-in-out', "keeping forms' own unified-group transition"],
-      ['box-shadow 0.1s ease-in-out', "keeping forms' own unified-group transition"]
-    ])('transitions %s, %s', transition => {
+    it("keeps forms' own transition, leaving z-index out, so a focused group rises before its focus ring draws over a hovered neighbor", () => {
       const { getByTestId } = renderInContent({ isEdgeToEdge: true });
+      const group = getByTestId('start-group');
 
-      expect(getByTestId('start-group')).toHaveStyleRule(
-        'transition',
-        expect.stringContaining(transition),
-        { modifier: '&&' }
-      );
+      expect(group).not.toHaveStyleRule('transition', expect.anything(), { modifier: '&&' });
+      expect(group).toHaveStyleRule('transition', expect.not.stringContaining('z-index'));
     });
+
+    it.each(['border-color 0.25s ease-in-out', 'box-shadow 0.1s ease-in-out'])(
+      "transitions %s, from forms' unified-group transition",
+      transition => {
+        const { getByTestId } = renderInContent({ isEdgeToEdge: true });
+
+        expect(getByTestId('start-group')).toHaveStyleRule(
+          'transition',
+          expect.stringContaining(transition)
+        );
+      }
+    );
 
     it('rises on hover above an abutting group, even a validated one, as InputGroup lifts a hovered item over a validated input', () => {
       const { getByTestId } = renderInContent({ isEdgeToEdge: true });

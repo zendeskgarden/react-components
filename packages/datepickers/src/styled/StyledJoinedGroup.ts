@@ -68,12 +68,10 @@ export const StyledJoinedGroup = styled(InputGroup)<IStyledJoinedGroupProps>`
       && {
         ${squaredCorners}
         /*
-         * forms' unified-group transition, plus z-index on the same schedule as the border colors,
-         * as StyledTextInput does for segmented groups; keep in sync with StyledInputGroup's \`transition\`
+         * the one z-index declaration; at rest the level is one above the validation level, and
+         * each state below changes it. Unlike StyledTextInput, z-index isn't transitioned, so a
+         * focused group rises before its focus ring draws over a hovered neighbor.
          */
-        /* prettier-ignore */
-        transition: border-color 0.25s ease-in-out, box-shadow 0.1s ease-in-out, z-index 0.25s ease-in-out;
-        /* the one z-index declaration; at rest the level is one above the validation level, and each state below changes it */
         --zd-joined-group-z-index: calc(var(--zd-input-group-validation-z-index, 0) + 1);
         z-index: var(--zd-joined-group-z-index);
 
