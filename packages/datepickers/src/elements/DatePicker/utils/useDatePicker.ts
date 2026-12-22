@@ -121,10 +121,12 @@ export function useDatePicker({
       dispatch({
         type: 'VALUE_SETTLED',
         valid: settled.valid,
+        // Without keepTypedInput, the field shows the parent's value, as in v9. A valid typed or
+        // picked date only appears once the parent applies it through onChange.
         settledInputValue: keepTypedInput
           ? undefined
-          : formatInputValue({ date: settled.date ?? value, locale, formatDate }),
-        settledDate: settled.date ?? value
+          : formatInputValue({ date: value, locale, formatDate }),
+        settledDate: value
       });
     },
     [

@@ -1000,6 +1000,26 @@ describe('DatePicker', () => {
       );
     };
 
+    /** A parent that holds each onChange date until Apply is clicked. */
+    const DelayedExample = () => {
+      const [value, setValue] = useState<Date | undefined>(DEFAULT_DATE);
+      const [pendingValue, setPendingValue] = useState<Date | undefined>();
+
+      return (
+        <>
+          <DatePicker hasTrigger value={value} onChange={setPendingValue}>
+            <input data-test-id="input" />
+          </DatePicker>
+          <button data-test-id="outside" type="button">
+            Outside
+          </button>
+          <button data-test-id="apply" type="button" onClick={() => setValue(pendingValue)}>
+            Apply
+          </button>
+        </>
+      );
+    };
+
     const SETTLE_ACTIONS = [
       [
         'clicking outside',
@@ -1104,6 +1124,79 @@ describe('DatePicker', () => {
 
           expect(input).toHaveValue('February 5, 2019');
         });
+
+        it("restores the current value when the parent ignores a valid typed date's onChange", async () => {
+          const { getByTestId } = render(
+            <>
+              <DatePicker hasTrigger value={DEFAULT_DATE} onChange={onChangeSpy}>
+                <input data-test-id="input" />
+              </DatePicker>
+              <button data-test-id="outside" type="button">
+                Outside
+              </button>
+            </>
+          );
+          const input = getByTestId('input');
+
+          await typeInto(input, '2/10/2019');
+          await settle(getByTestId);
+
+          expect(onChangeSpy).toHaveBeenCalledWith(new Date(2019, 1, 10));
+          expect(input).toHaveValue('February 5, 2019');
+        });
+
+        it('restores the current value until the parent applies a valid typed date, then shows it', async () => {
+          const { getByTestId } = render(<DelayedExample />);
+          const input = getByTestId('input');
+
+          await typeInto(input, '2/10/2019');
+          await settle(getByTestId);
+
+          expect(input).toHaveValue('February 5, 2019');
+
+          await user.click(getByTestId('apply'));
+
+          expect(input).toHaveValue('February 10, 2019');
+        });
+      });
+    });
+
+    describe('when a day is picked from the calendar, without an onValueSettled handler', () => {
+      const pickDay = async (getAllByRole: RenderResult['getAllByRole'], name: string) => {
+        await user.click(getAllByRole('gridcell').find(day => day.textContent?.includes(name))!);
+      };
+
+      it('restores the current value once the field settles when the parent ignores onChange', async () => {
+        const { getAllByRole, getByTestId } = render(
+          <>
+            <DatePicker hasTrigger value={DEFAULT_DATE} onChange={onChangeSpy}>
+              <input data-test-id="input" />
+            </DatePicker>
+            <button data-test-id="outside" type="button">
+              Outside
+            </button>
+          </>
+        );
+        const input = getByTestId('input');
+
+        await user.click(input);
+        await pickDay(getAllByRole, 'February 10, 2019');
+        await user.click(getByTestId('outside'));
+
+        expect(onChangeSpy).toHaveBeenCalledWith(new Date(2019, 1, 10));
+        expect(input).toHaveValue('February 5, 2019');
+      });
+
+      it('shows the picked date once a delayed parent applies it', async () => {
+        const { getAllByRole, getByTestId } = render(<DelayedExample />);
+        const input = getByTestId('input');
+
+        await user.click(input);
+        await pickDay(getAllByRole, 'February 10, 2019');
+        await user.click(getByTestId('outside'));
+        await user.click(getByTestId('apply'));
+
+        expect(input).toHaveValue('February 10, 2019');
       });
     });
   });

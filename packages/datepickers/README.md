@@ -58,6 +58,12 @@ For a `DatePickerRange`, give each field its own hint, or put a shared hint on
 the enclosing `Fieldset` and reference its `id` from each input's
 `aria-describedby`.
 
+Put any rule a date has to meet in the hint too, such as a range
+(`minValue`/`maxValue`) or weekdays only, for example "Use M/D/YYYY format.
+Weekdays only." Telling users up front helps them get it right the first time,
+and WCAG requires instructions for input with rules like these ([3.3.2 Labels
+or Instructions](https://www.w3.org/WAI/WCAG22/Understanding/labels-or-instructions)).
+
 ### Validating typed dates
 
 Users can type dates the calendar won't let them pick: text that doesn't
@@ -74,14 +80,28 @@ so handle `onValueSettled` and show its `reason` in a `Field.Message`.
 `reason` is `'malformed'`, `'out-of-range'`, `'required'` or (`DatePickerRange`
 only) `'out-of-order'`.
 
-Handling `onValueSettled` also changes what a field shows once it settles:
+Handling `onValueSettled` also changes what a field shows once it settles. If
+you're building a new date picker, handle it. If you're upgrading an existing
+one, leaving it out keeps the experience of earlier versions until you're ready
+to switch:
 
-- **With a handler**, the field keeps what was typed, so users can see and fix
-  it next to your message. A valid date keeps the format it was typed in, and
-  an emptied `DatePickerRange` field commits `undefined`.
-- **Without one**, the field shows the committed value, as in earlier
-  versions. Invalid text reverts, an emptied field is restored, and a valid
-  date is reformatted.
+- **With a handler** (recommended for new date pickers), the field keeps what
+  was typed, so users can see and fix it next to your message. A valid date
+  keeps the format it was typed in, and an emptied `DatePickerRange` field
+  commits `undefined`.
+- **Without one** (the earlier experience), the field shows the committed
+  value. Invalid text reverts, an emptied field is restored, and a valid date
+  is reformatted. In a `DatePicker`, the committed value is your `value` prop,
+  so a typed or picked date that your `onChange` handler hasn't applied yet
+  reverts too, and appears once you update `value`.
+
+If your `onChange` handler turns some dates down, for example by ignoring
+weekends, those rules need their own message. The date picker can't tell that
+your handler rejected a date, so `onValueSettled` still reports it as `valid`.
+Check the settled `date` against your rules and show your message in the same
+`Field.Message`. Without a handler, the field only reverts to `value`, which
+doesn't tell users why. Describe these rules in the field's hint as well, so
+users know them before they pick a date.
 
 ```jsx
 import { DatePicker } from '@zendeskgarden/react-datepickers';
@@ -97,7 +117,7 @@ const [reason, setReason] = useState();
 
 <Field>
   <Field.Label>Date</Field.Label>
-  <Field.Hint>Use M/D/YYYY format</Field.Hint>
+  <Field.Hint>Use M/D/YYYY format. Dates in 2026 only.</Field.Hint>
   <DatePicker
     hasTrigger
     value={value}
@@ -162,9 +182,8 @@ import { Grid } from '@zendeskgarden/react-grid';
 
 A `MediaInput` with its own calendar icon keeps working with `DatePicker`. For
 new work, or when you're revisiting a date picker, prefer an `Input` or
-`ClearableInput` with `hasTrigger` (see
-[Adding a calendar button](#adding-a-calendar-button)). The icon is decorative,
-so it gives keyboard and screen reader users nothing to find.
+`ClearableInput` with `hasTrigger` (see "Adding a calendar button"). The icon
+is decorative, so it gives keyboard and screen reader users nothing to find.
 
 `DatePicker` only sees the `<input>` inside a `MediaInput`, so it needs some
 help. Keep `hasTrigger={false}` (it'll be required once the default becomes
@@ -312,15 +331,14 @@ Code written against earlier 9.x versions type-checks against this one, and
 - **Dependencies:** keep `@zendeskgarden/react-forms` on the same version as
   `@zendeskgarden/react-datepickers`. The date pickers rely on its `InputGroup`
   changes.
-- **Calendar button:** opt in with `hasTrigger` (see
-  [Adding a calendar button](#adding-a-calendar-button)), or
-  with `DatePickerRange.Trigger` (see
-  [Calendar buttons in a `DatePickerRange`](#calendar-buttons-in-a-datepickerrange)).
+- **Calendar button:** opt in with `hasTrigger` (see "Adding a calendar
+  button"), or with `DatePickerRange.Trigger` (see "Calendar buttons in a
+  `DatePickerRange`").
 - **Typed dates:** handle `onValueSettled` to keep invalid typed text in the
-  field and explain the error (see [Validating typed dates](#validating-typed-dates)).
-  Without a handler, typed text reverts or is reformatted when the field
-  settles, as before. Typed dates outside `minValue`/`maxValue`, and typed
-  `DatePickerRange` dates that put End before Start, no longer call
+  field and explain the error (see "Validating typed dates"). Without a
+  handler, the field reverts to the committed value or reformats the typed date
+  when it settles, as before. Typed dates outside `minValue`/`maxValue`, and
+  typed `DatePickerRange` dates that put End before Start, no longer call
   `onChange`.
 - **Keyboard and mouse:**
   - <kbd>Down Arrow</kbd> in the input opens the calendar and moves focus into
