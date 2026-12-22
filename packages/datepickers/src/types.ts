@@ -331,10 +331,12 @@ export interface IUseDatePickerRangeReturnValue {
   isCalendarDisabled: boolean;
   /** Neither field can change, but at least one is read-only: the calendar can still be browsed, but not selected from. **/
   isCalendarReadOnly: boolean;
-  /** Merged into a direct `ClearableInput` child's own `wrapperRef`, so the dialog floats relative to its visible box (see `getReferenceElement`). Positioning only: focus handling doesn't use it. **/
+  /** Merged into a direct `ClearableInput` child's own `wrapperRef`, so the dialog can float relative to its visible box when there's no `FieldsWrapper` (see `getReferenceElement`). Positioning only: focus handling doesn't use it. **/
   startReferenceRef: RefObject<HTMLDivElement | null>;
   /** See `startReferenceRef`. The `End` equivalent. **/
   endReferenceRef: RefObject<HTMLDivElement | null>;
+  /** Merged into `FieldsWrapper`'s own ref, so the dialog floats below both fields, side by side or stacked (see `getReferenceElement`). Positioning only. **/
+  fieldsWrapperRef: RefObject<HTMLDivElement | null>;
   /** Spread onto a consumer-authored `InputGroup` (e.g. `DatePickerRange.StartGroup`) pairing `Start` with its own `Trigger`, so that group's own padding/border also focuses the start input when clicked. **/
   getStartGroupProps: (props?: ElementProps<HTMLDivElement>) => ElementProps<HTMLDivElement>;
   /** See `getStartGroupProps` - the `End` equivalent. **/
@@ -353,7 +355,7 @@ export interface IUseDatePickerRangeReturnValue {
     props: { 'aria-label': string } & ElementProps<HTMLDivElement>
   ) => ElementProps<HTMLDivElement>;
   dialogRef: RefObject<HTMLDivElement | null>;
-  /** Resolves the element the dialog should float relative to: `Start`'s field (its `StartGroup`, else a direct `ClearableInput` child's wrapper, else its input), then the same for `End`, then the first rendered `Trigger` button. **/
+  /** Resolves the element the dialog should float relative to: the `FieldsWrapper`, else `Start`'s field (its `StartGroup`, else a direct `ClearableInput` child's wrapper, else its input), then the same for `End`, then the first rendered `Trigger` button. **/
   getReferenceElement: () => Element | null;
   getCalendarProps: (props?: ElementProps<HTMLDivElement>) => ElementProps<HTMLDivElement>;
   getGridProps: (
@@ -451,7 +453,7 @@ export interface IDatePickerRangeDialogProps extends HTMLAttributes<HTMLDivEleme
   isAnimated?: boolean;
   /** Sets the `z-index` of the dialog **/
   zIndex?: number;
-  /** Overrides the default Start/End/Trigger anchor chain, positioning the dialog relative to the provided element instead **/
+  /** Overrides the default anchor (the `FieldsWrapper`, else `Start`'s field), positioning the dialog relative to the provided element instead **/
   referenceElement?: Element | null;
 }
 

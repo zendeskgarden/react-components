@@ -17,10 +17,11 @@ import { useFloatingDialog } from '../../../utils/use-floating-dialog';
 const PLACEMENT_DEFAULT = 'bottom-start';
 
 /**
- * Anchors its floating position to `Start`'s field (its `StartGroup`, else
- * its `ClearableInput` wrapper, else its input), falling back to `End`'s,
- * then the first rendered `Trigger` button - unless a consumer overrides it
- * via `referenceElement`.
+ * Anchors its floating position to the `FieldsWrapper`, so it opens below both
+ * fields. Without one, it anchors to `Start`'s field (its `StartGroup`, else
+ * its `ClearableInput` wrapper, else its input), falling back to `End`'s, then
+ * the first rendered `Trigger` button. A `referenceElement` overrides all of
+ * these.
  */
 export const Dialog = ({
   children,

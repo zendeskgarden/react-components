@@ -16,8 +16,9 @@ import useDatePickerContext from '../utils/useDatePickerRangeContext';
  * `ClearableInput`'s clear button stays part of the field through its
  * `aria-controls`, however the `ClearableInput` is wrapped or styled. Only a
  * direct `ClearableInput` child also receives `startReferenceRef`, merged into
- * its own `wrapperRef`, so the dialog floats relative to its visible box; any
- * other child (e.g. `Input`, `MediaInput`) would pass it on to its DOM input.
+ * its own `wrapperRef`, so the dialog can float relative to its visible box
+ * when there's no `FieldsWrapper`; any other child (e.g. `Input`,
+ * `MediaInput`) would pass it on to its DOM input.
  */
 export const Start = ({ children }: PropsWithChildren<HTMLAttributes<HTMLInputElement>>) => {
   const {

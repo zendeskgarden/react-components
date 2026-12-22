@@ -167,6 +167,8 @@ export function useDatePickerRange({
    */
   const startReferenceRef = useRef<HTMLDivElement>(null);
   const endReferenceRef = useRef<HTMLDivElement>(null);
+  /** `FieldsWrapper`'s own `div`, which spans both fields, for the dialog to float relative to. */
+  const fieldsWrapperRef = useRef<HTMLDivElement>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
   // A consumer may compose more than one `Trigger` at once (e.g. one per field), so refs are
   // collected into a `Set` rather than a single ref.
@@ -471,6 +473,7 @@ export function useDatePickerRange({
     const [firstTriggerRef] = triggerRefsRef.current;
 
     return (
+      fieldsWrapperRef.current ??
       startGroupRef.current ??
       startReferenceRef.current ??
       startInputRef.current ??
@@ -1385,6 +1388,7 @@ export function useDatePickerRange({
       isCalendarReadOnly,
       startReferenceRef,
       endReferenceRef,
+      fieldsWrapperRef,
       getStartGroupProps,
       getEndGroupProps,
       getStartInputProps,
@@ -1426,6 +1430,7 @@ export function useDatePickerRange({
       isCalendarReadOnly,
       startReferenceRef,
       endReferenceRef,
+      fieldsWrapperRef,
       getStartGroupProps,
       getEndGroupProps,
       getStartInputProps,

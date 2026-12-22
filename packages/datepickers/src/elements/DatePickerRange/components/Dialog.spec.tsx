@@ -1047,6 +1047,167 @@ describe('DatePickerRange.Dialog', () => {
         expect(match ? parseFloat(match.groups!.x) : NaN).toBe(120);
       });
     });
+
+    describe('inside a FieldsWrapper', () => {
+      /** Stacked fields: the wrapper spans both groups and starts left of them. */
+      const mockBox = (element: HTMLElement, { left, top, bottom }: Record<string, number>) => {
+        element.getBoundingClientRect = jest.fn(
+          () =>
+            ({
+              width: 100,
+              height: bottom - top,
+              top,
+              left,
+              bottom,
+              right: left + 100,
+              x: left,
+              y: top
+            }) as DOMRect
+        );
+      };
+
+      /**
+       * Only `x` tells the anchors apart: jsdom has no viewport height, so `flip()` always
+       * places the dialog above its anchor and `y` is the anchor's top.
+       */
+      const getTranslateX = (dialog: HTMLElement) => {
+        const match = dialog.style.transform.match(/translate\((?<x>[-\d.]+)px/u);
+
+        return match ? parseFloat(match.groups!.x) : NaN;
+      };
+
+      const WrappedExample = ({
+        hasFieldsWrapper = true,
+        isEdgeToEdge,
+        dialogProps
+      }: {
+        hasFieldsWrapper?: boolean;
+        isEdgeToEdge?: boolean;
+        dialogProps?: Partial<ComponentProps<typeof Dialog>>;
+      }) => {
+        const fields = (
+          <>
+            <DatePickerRange.StartGroup data-test-id="start-group">
+              <DatePickerRange.Start>
+                <input data-test-id="start" />
+              </DatePickerRange.Start>
+              <DatePickerRange.Trigger data-test-id="start-trigger" />
+            </DatePickerRange.StartGroup>
+            <DatePickerRange.EndGroup data-test-id="end-group">
+              <DatePickerRange.End>
+                <input data-test-id="end" />
+              </DatePickerRange.End>
+              <DatePickerRange.Trigger data-test-id="end-trigger" />
+            </DatePickerRange.EndGroup>
+          </>
+        );
+
+        return (
+          <DatePickerRange>
+            {hasFieldsWrapper ? (
+              <DatePickerRange.FieldsWrapper
+                data-test-id="fields-wrapper"
+                isEdgeToEdge={isEdgeToEdge}
+              >
+                {fields}
+              </DatePickerRange.FieldsWrapper>
+            ) : (
+              fields
+            )}
+            <DatePickerRange.Dialog {...dialogProps}>
+              <DatePickerRange.Calendar />
+            </DatePickerRange.Dialog>
+          </DatePickerRange>
+        );
+      };
+
+      const mockStackedLayout = (getByTestId: (id: string) => HTMLElement) => {
+        mockBox(getByTestId('fields-wrapper'), { left: 40, top: 100, bottom: 160 });
+        mockBox(getByTestId('start-group'), { left: 120, top: 100, bottom: 110 });
+        mockBox(getByTestId('end-group'), { left: 120, top: 130, bottom: 140 });
+      };
+
+      it.each([
+        { field: 'start', trigger: 'start-trigger' },
+        { field: 'end', trigger: 'end-trigger' }
+      ] as const)(
+        "anchors to the FieldsWrapper, not Start's group, when $field's Trigger opens the dialog",
+        async ({ trigger }) => {
+          const { getByRole, getByTestId } = render(<WrappedExample />);
+
+          mockStackedLayout(getByTestId);
+
+          await user.click(getByTestId(trigger));
+
+          await waitFor(() => {
+            expect(getTranslateX(getByRole('dialog', { hidden: true }))).toBe(40);
+          });
+        }
+      );
+
+      it.each(['start', 'end'] as const)(
+        'anchors to the FieldsWrapper when clicking %s opens the dialog',
+        async field => {
+          const { getByRole, getByTestId } = render(<WrappedExample />);
+
+          mockStackedLayout(getByTestId);
+
+          await user.click(getByTestId(field));
+
+          await waitFor(() => {
+            expect(getTranslateX(getByRole('dialog', { hidden: true }))).toBe(40);
+          });
+        }
+      );
+
+      it('anchors to the FieldsWrapper with isEdgeToEdge too', async () => {
+        const { getByRole, getByTestId } = render(<WrappedExample isEdgeToEdge />);
+
+        mockStackedLayout(getByTestId);
+
+        await user.click(getByTestId('end-trigger'));
+
+        await waitFor(() => {
+          expect(getTranslateX(getByRole('dialog', { hidden: true }))).toBe(40);
+        });
+      });
+
+      it("falls back to Start's group once the FieldsWrapper is removed", async () => {
+        const { getByRole, getByTestId, rerender } = render(<WrappedExample />);
+
+        rerender(<WrappedExample hasFieldsWrapper={false} />);
+
+        mockBox(getByTestId('start-group'), { left: 120, top: 100, bottom: 110 });
+        mockBox(getByTestId('end-group'), { left: 120, top: 130, bottom: 140 });
+
+        await user.click(getByTestId('end-trigger'));
+
+        await waitFor(() => {
+          expect(getTranslateX(getByRole('dialog', { hidden: true }))).toBe(120);
+        });
+      });
+
+      it('lets a referenceElement override the FieldsWrapper', async () => {
+        const referenceElement = document.createElement('div');
+
+        document.body.appendChild(referenceElement);
+        mockBox(referenceElement, { left: 500, top: 500, bottom: 510 });
+
+        const { getByRole, getByTestId } = render(
+          <WrappedExample dialogProps={{ referenceElement }} />
+        );
+
+        mockStackedLayout(getByTestId);
+
+        await user.click(getByTestId('end-trigger'));
+
+        await waitFor(() => {
+          expect(getTranslateX(getByRole('dialog', { hidden: true }))).toBe(500);
+        });
+
+        document.body.removeChild(referenceElement);
+      });
+    });
   });
 
   describe('referenceElement override', () => {

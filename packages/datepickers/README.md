@@ -276,8 +276,15 @@ versions. To open the calendar in a dialog instead, as `DatePicker` does, put
 the `DatePickerRange.Calendar` in a `DatePickerRange.Dialog`, and wrap each
 field in a `DatePickerRange.StartGroup` or `EndGroup`. `Start` and `End` then
 become comboboxes that open the dialog when clicked or on
-<kbd>Down Arrow</kbd>. The dialog is positioned against the field's group, or
-against a `referenceElement` you pass to `Dialog`.
+<kbd>Down Arrow</kbd>.
+
+Wrap both fields in a `DatePickerRange.FieldsWrapper`, and the dialog opens
+below it, so it covers neither field whether they sit side by side or stack.
+`FieldsWrapper` renders a plain `div` and applies no layout, so it fits
+whatever layout you give the fields. Without a `FieldsWrapper`, the dialog opens
+below `Start`'s group, whichever field opened it, and covers `End` when the
+fields stack. Either way, it opens above instead when there isn't room below. To
+position the dialog against something else, pass `Dialog` a `referenceElement`.
 
 ```jsx
 import { ClearableInput, Field, Fieldset } from '@zendeskgarden/react-forms';
@@ -286,24 +293,26 @@ import { DatePickerRange } from '@zendeskgarden/react-datepickers';
 <DatePickerRange startValue={startValue} endValue={endValue} onChange={onChange}>
   <Fieldset>
     <Fieldset.Legend>Date range</Fieldset.Legend>
-    <Field>
-      <Field.Label>Start date</Field.Label>
-      <DatePickerRange.StartGroup>
-        <DatePickerRange.Start>
-          <ClearableInput />
-        </DatePickerRange.Start>
-        <DatePickerRange.Trigger toggleCalendarLabel="Choose start date" />
-      </DatePickerRange.StartGroup>
-    </Field>
-    <Field>
-      <Field.Label>End date</Field.Label>
-      <DatePickerRange.EndGroup>
-        <DatePickerRange.End>
-          <ClearableInput />
-        </DatePickerRange.End>
-        <DatePickerRange.Trigger toggleCalendarLabel="Choose end date" />
-      </DatePickerRange.EndGroup>
-    </Field>
+    <DatePickerRange.FieldsWrapper>
+      <Field>
+        <Field.Label>Start date</Field.Label>
+        <DatePickerRange.StartGroup>
+          <DatePickerRange.Start>
+            <ClearableInput />
+          </DatePickerRange.Start>
+          <DatePickerRange.Trigger toggleCalendarLabel="Choose start date" />
+        </DatePickerRange.StartGroup>
+      </Field>
+      <Field>
+        <Field.Label>End date</Field.Label>
+        <DatePickerRange.EndGroup>
+          <DatePickerRange.End>
+            <ClearableInput />
+          </DatePickerRange.End>
+          <DatePickerRange.Trigger toggleCalendarLabel="Choose end date" />
+        </DatePickerRange.EndGroup>
+      </Field>
+    </DatePickerRange.FieldsWrapper>
   </Fieldset>
   <DatePickerRange.Dialog aria-label="Choose dates">
     <DatePickerRange.Calendar />
@@ -323,10 +332,10 @@ dialog without calendar buttons, which the fields still open.
 ### Joining the range fields
 
 To join the `StartGroup` and `EndGroup` from the dialog example into one
-control, wrap them in a `DatePickerRange.FieldsWrapper` with `isEdgeToEdge`.
-The two groups then share one border, and `FieldsWrapper` keeps the right
-border on top where they meet: a focused or hovered field's, then a validated
-field's, and never a disabled field's over an enabled one.
+control, give their `FieldsWrapper` the `isEdgeToEdge` prop. The two groups then
+share one border, and `FieldsWrapper` keeps the right border on top where they
+meet: a focused or hovered field's, then a validated field's, and never a
+disabled field's over an enabled one.
 
 `FieldsWrapper` renders a plain `div` with no role, so keep the range in a
 `Fieldset` for its accessible name. It doesn't apply any layout, so style it as

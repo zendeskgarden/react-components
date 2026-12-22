@@ -42,7 +42,7 @@ const StyledWrapper = styled.div`
   position: relative;
 `;
 
-/* FieldsWrapper provides the stacking context the joined groups need; the layout here is the story's own */
+/* FieldsWrapper anchors the dialog below both fields and provides the stacking context the joined groups need; the layout here is the story's own */
 const StyledFlexContainer = styled(DatePickerRange.FieldsWrapper)<{ $isCompact?: boolean }>`
   display: flex;
   position: relative;
@@ -60,7 +60,6 @@ export const DatePickerRangeDialogComboboxGroupStory: StoryFn<
 > = ({ isCompact, isStartDisabled, isStartReadOnly, isEndDisabled, isEndReadOnly, ...args }) => {
   const [isSideBySide, setIsSideBySide] = useState<boolean | undefined>(undefined);
   const containerRef = useRef<HTMLDivElement>(null);
-  const endGroupRef = useRef<HTMLDivElement>(null);
   const hintId = `${useId()}--hint`;
 
   useEffect(() => {
@@ -112,7 +111,7 @@ export const DatePickerRangeDialogComboboxGroupStory: StoryFn<
             </StyledField>
             <StyledField $isCompact={isCompact}>
               <Field.Label hidden>End date</Field.Label>
-              <DatePickerRange.EndGroup ref={endGroupRef}>
+              <DatePickerRange.EndGroup>
                 <DatePickerRange.End>
                   <ClearableInput
                     aria-describedby={hintId}
@@ -126,9 +125,7 @@ export const DatePickerRangeDialogComboboxGroupStory: StoryFn<
             </StyledField>
           </StyledFlexContainer>
         </Fieldset>
-        <DatePickerRange.Dialog
-          referenceElement={isSideBySide === false ? endGroupRef.current : undefined}
-        >
+        <DatePickerRange.Dialog>
           <DatePickerRange.Calendar />
         </DatePickerRange.Dialog>
       </StyledWrapper>

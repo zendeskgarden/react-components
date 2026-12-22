@@ -7,6 +7,8 @@
 
 import React, { HTMLAttributes, PropsWithChildren, forwardRef, useMemo } from 'react';
 import PropTypes from 'prop-types';
+import { mergeRefs } from 'react-merge-refs';
+import useDatePickerContext from '../utils/useDatePickerRangeContext';
 import { DatePickerRangeFieldsWrapperContext } from '../utils/useDatePickerRangeFieldsWrapperContext';
 import { StyledRangeFieldsWrapper } from '../../../styled';
 
@@ -20,23 +22,30 @@ export type IDatePickerRangeFieldsWrapperProps = HTMLAttributes<HTMLDivElement> 
 };
 
 /**
- * Wraps the range's start and end fields for styling. Intended for one
+ * Wraps the range's start and end fields. Intended for one
  * `DatePickerRange.StartGroup` and one `DatePickerRange.EndGroup`.
  *
- * Renders a plain `div` with no role and no layout, so style it as you need,
- * and keep the range in a `Fieldset` for its accessible name. With
- * `isEdgeToEdge`, it also contains the stacking that keeps the right border on
- * top where the joined groups meet.
+ * A `DatePickerRange.Dialog` opens below it, so the dialog covers neither
+ * field whether they sit side by side or stack. Renders a plain `div` with no
+ * role and no layout, so style it as you need, and keep the range in a
+ * `Fieldset` for its accessible name. With `isEdgeToEdge`, it also contains
+ * the stacking that keeps the right border on top where the joined groups
+ * meet.
  */
 export const FieldsWrapper = forwardRef<
   HTMLDivElement,
   PropsWithChildren<IDatePickerRangeFieldsWrapperProps>
 >(({ children, isEdgeToEdge, ...props }, ref) => {
+  const { fieldsWrapperRef } = useDatePickerContext();
   const contextValue = useMemo(() => ({ isEdgeToEdge }), [isEdgeToEdge]);
 
   return (
     <DatePickerRangeFieldsWrapperContext.Provider value={contextValue}>
-      <StyledRangeFieldsWrapper {...props} $isEdgeToEdge={isEdgeToEdge} ref={ref}>
+      <StyledRangeFieldsWrapper
+        {...props}
+        $isEdgeToEdge={isEdgeToEdge}
+        ref={mergeRefs([fieldsWrapperRef as React.Ref<HTMLDivElement>, ref])}
+      >
         {children}
       </StyledRangeFieldsWrapper>
     </DatePickerRangeFieldsWrapperContext.Provider>
