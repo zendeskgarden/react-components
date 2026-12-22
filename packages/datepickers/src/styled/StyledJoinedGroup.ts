@@ -57,6 +57,11 @@ export const StyledJoinedGroup = styled(InputGroup)<IStyledJoinedGroupProps>`
             border-end-start-radius: 0;
             /* overlaps the preceding group's border, so the two share one visible line */
             margin-inline-start: -${props.theme.borderWidths.sm};
+            /*
+             * forms sets \`width: 100%\`, so without this the overlap shifts the group instead of
+             * stretching it, and its \`Field\`'s trailing pixel shows past the end border
+             */
+            width: calc(100% + ${props.theme.borderWidths.sm});
           `;
 
     return css`

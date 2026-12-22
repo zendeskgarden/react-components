@@ -126,6 +126,16 @@ describe('DatePickerRange.EndGroup', () => {
       );
     });
 
+    it("widens by that border width, so the overlap doesn't leave its Field's last pixel uncovered past the trailing edge", () => {
+      const { getByTestId } = renderInContent({ isEdgeToEdge: true });
+
+      expect(getByTestId('end-group')).toHaveStyleRule(
+        'width',
+        `calc(100% + ${DEFAULT_THEME.borderWidths.sm})`,
+        { modifier: '&&' }
+      );
+    });
+
     it('declares its z-index once, from a level one above its validation level at rest, which each state changes', () => {
       const { getByTestId } = renderInContent({ isEdgeToEdge: true });
 
