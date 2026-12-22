@@ -70,15 +70,21 @@ Users can type dates the calendar won't let them pick: text that doesn't
 parse, a date outside `minValue`/`maxValue`, a required field left empty, or,
 in a `DatePickerRange`, an End before Start. `onChange` isn't called for these,
 so without an `onValueSettled` handler you can't tell people what went wrong.
-Showing them the error helps them fix it, and WCAG requires it ([3.3.1 Error
-Identification](https://www.w3.org/WAI/WCAG22/Understanding/error-identification)),
-so handle `onValueSettled` and show its `reason` in a `Field.Message`.
+When an error is detected automatically, WCAG requires you to identify the
+field and describe the error in text ([3.3.1 Error
+Identification](https://www.w3.org/WAI/WCAG22/Understanding/error-identification)).
+`onValueSettled` tells you which field has an error and why. Describe its
+`reason` in a `Field.Message` and set `validation="error"` on the input, as in
+the example below. Inside a `Field`, the message is linked to the input through
+`aria-describedby`, and `validation="error"` sets `aria-invalid`.
 
-`onValueSettled` is called when a field settles (focus leaves it,
-<kbd>Enter</kbd>, the field is emptied, or a day is picked) with
-`{ date, inputValue, valid, reason }`, plus `field` for a `DatePickerRange`.
-`reason` is `'malformed'`, `'out-of-range'`, `'required'` or (`DatePickerRange`
-only) `'out-of-order'`.
+`onValueSettled` is called with `{ date, inputValue, valid, reason }`, plus
+`field` for a `DatePickerRange`. `reason` is `'malformed'`, `'out-of-range'`,
+`'required'` or (`DatePickerRange` only) `'out-of-order'`. A field settles when
+focus leaves it, when a day is picked, when it's emptied, or on some key
+presses, which differ between the two date pickers. An emptied field settles
+right away, without waiting for focus to leave, so an emptied required field
+reports `'required'` as soon as it's cleared.
 
 Handling `onValueSettled` also changes what a field shows once it settles. If
 you're building a new date picker, handle it. If you're upgrading an existing
@@ -87,8 +93,11 @@ to switch:
 
 - **With a handler** (recommended for new date pickers), the field keeps what
   was typed, so users can see and fix it next to your message. A valid date
-  keeps the format it was typed in, and an emptied `DatePickerRange` field
-  commits `undefined`.
+  keeps the format it was typed in. An emptied `DatePickerRange` field commits
+  `undefined` through `onChange` once focus leaves it, even when it's required.
+  An emptied `DatePicker` field can't, since its `onChange` only takes a
+  `Date`, so your `value` keeps the old date. Use the settled result, not
+  `value`, to tell that the field is empty.
 - **Without one** (the earlier experience), the field shows the committed
   value. Invalid text reverts, an emptied field is restored, and a valid date
   is reformatted. In a `DatePicker`, the committed value is your `value` prop,
@@ -134,6 +143,22 @@ const [reason, setReason] = useState();
 
 The pattern stories show each `reason`, for both `DatePicker` and
 `DatePickerRange`.
+
+#### Enter and Escape
+
+`DatePicker` follows the [APG date picker
+combobox](https://www.w3.org/WAI/ARIA/apg/patterns/combobox/examples/combobox-datepicker/).
+While the calendar is closed, <kbd>Enter</kbd> and <kbd>Escape</kbd> in the
+input are left to the browser. In a form, Enter submits it, as in any other
+text field, and the field settles once focus leaves. While the calendar is
+open, Enter and Escape close it and settle the field. A typed date doesn't need
+Enter to be committed: `onChange` is called as soon as a valid date is typed.
+
+`DatePickerRange` keeps the Enter behavior of earlier versions, so existing
+range pickers don't break. Enter settles the field and commits a typed date
+through `onChange`, whether or not the calendar is open, and doesn't submit an
+enclosing form. Escape only closes the calendar, and the field settles once
+focus leaves.
 
 ### Disabling a field while it's in use
 
@@ -199,8 +224,8 @@ import { Grid } from '@zendeskgarden/react-grid';
 
 A `MediaInput` with its own calendar icon keeps working with `DatePicker`. For
 new work, or when you're revisiting a date picker, prefer an `Input` or
-`ClearableInput` with `hasTrigger` (see "Adding a calendar button"). The icon
-is decorative, so it gives screen reader users nothing to find.
+`ClearableInput` with `hasTrigger`. The icon is decorative, so it gives screen
+reader users nothing to find.
 
 `DatePicker` only sees the `<input>` inside a `MediaInput`, so it needs some
 help. Keep `hasTrigger={false}` (it'll be required once the default becomes
@@ -348,15 +373,13 @@ Code written against earlier 9.x versions type-checks against this one, and
 - **Dependencies:** keep `@zendeskgarden/react-forms` on the same version as
   `@zendeskgarden/react-datepickers`. The date pickers rely on its `InputGroup`
   changes.
-- **Calendar button:** opt in with `hasTrigger` (see "Adding a calendar
-  button"), or with `DatePickerRange.Trigger` (see "Calendar buttons in a
-  `DatePickerRange`").
+- **Calendar button:** opt in with `hasTrigger`, or with
+  `DatePickerRange.Trigger`.
 - **Typed dates:** handle `onValueSettled` to keep invalid typed text in the
-  field and explain the error (see "Validating typed dates"). Without a
-  handler, the field reverts to the committed value or reformats the typed date
-  when it settles, as before. Typed dates outside `minValue`/`maxValue`, and
-  typed `DatePickerRange` dates that put End before Start, no longer call
-  `onChange`.
+  field and explain the error. Without a handler, the field reverts to the
+  committed value or reformats the typed date when it settles, as before.
+  Typed dates outside `minValue`/`maxValue`, and typed `DatePickerRange` dates
+  that put End before Start, no longer call `onChange`.
 - **Keyboard and mouse:**
   - <kbd>Down Arrow</kbd> in the input opens the calendar and moves focus into
     the day grid. <kbd>Up Arrow</kbd> and <kbd>Space</kbd> in the input no

@@ -1161,6 +1161,40 @@ describe('DatePicker', () => {
       });
     });
 
+    it('leaves Enter to the browser while the calendar is closed, so an enclosing form submits and the field settles once focus leaves', async () => {
+      const onValueSettled = jest.fn();
+      const onSubmit = jest.fn((e: React.FormEvent) => e.preventDefault());
+      const { getByTestId } = render(
+        <form onSubmit={onSubmit}>
+          <ControlledExample onValueSettled={onValueSettled} />
+          <button type="submit">Submit</button>
+        </form>
+      );
+      const input = getByTestId('input');
+
+      await user.tab();
+      await user.type(input, 'garbage', {
+        skipClick: true,
+        initialSelectionStart: 0,
+        initialSelectionEnd: (input as HTMLInputElement).value.length
+      });
+
+      expect(input).toHaveAttribute('aria-expanded', 'false');
+
+      await user.keyboard('{Enter}');
+
+      expect(onSubmit).toHaveBeenCalledTimes(1);
+      expect(onValueSettled).not.toHaveBeenCalled();
+      expect(input).toHaveValue('garbage');
+
+      await user.tab();
+
+      expect(onValueSettled).toHaveBeenCalledTimes(1);
+      expect(onValueSettled).toHaveBeenCalledWith(
+        expect.objectContaining({ inputValue: 'garbage', valid: false, reason: 'malformed' })
+      );
+    });
+
     describe('when a day is picked from the calendar, without an onValueSettled handler', () => {
       const pickDay = async (getAllByRole: RenderResult['getAllByRole'], name: string) => {
         await user.click(getAllByRole('gridcell').find(day => day.textContent?.includes(name))!);

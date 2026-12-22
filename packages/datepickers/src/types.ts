@@ -73,10 +73,11 @@ export interface IDatePickerProps extends Omit<HTMLAttributes<HTMLDivElement>, '
    * emptied; or when a date is selected from the calendar - reporting whether the current
    * value is valid. With a handler, the field keeps what was typed when it settles (invalid
    * text, an emptied field, or a valid date in the format it was typed in) so you can explain
-   * an error, e.g. in a `Field.Message`. Without one, the field shows the committed value, as
-   * in earlier versions: invalid text reverts, an emptied field is restored, and a valid date
-   * is reformatted. The committed value is `value`, so a date `onChange` hasn't applied yet
-   * reverts too.
+   * an error, e.g. in a `Field.Message`. An emptied field leaves `value` as it was, since
+   * `onChange` only takes a `Date`, so use the settled result to tell that it's empty. Without
+   * one, the field shows the committed value, as in earlier versions: invalid text reverts, an
+   * emptied field is restored, and a valid date is reformatted. The committed value is `value`,
+   * so a date `onChange` hasn't applied yet reverts too.
    *
    * @param {Object} result The settled value
    * @param {Date} [result.date] The parsed or selected date, if valid
@@ -184,9 +185,10 @@ export interface IDatePickerRangeProps extends Pick<
    * from the calendar - reporting which field settled and whether its current value is valid.
    * With a handler, a field keeps what was typed when it settles (invalid or out-of-order
    * text, an emptied field, or a valid date in the format it was typed in) so you can explain
-   * an error, e.g. in a `Field.Message`. Without one, a field shows its committed value, as in
-   * earlier versions: invalid text reverts, an emptied field is restored, and a valid date is
-   * reformatted.
+   * an error, e.g. in a `Field.Message`, and an emptied field commits `undefined` through
+   * `onChange` once focus leaves it, even when it's required. Without one, a field shows its
+   * committed value, as in earlier versions: invalid text reverts, an emptied field is
+   * restored, and a valid date is reformatted.
    *
    * @param {Object} result The settled value
    * @param {'start'|'end'} result.field Which input settled
