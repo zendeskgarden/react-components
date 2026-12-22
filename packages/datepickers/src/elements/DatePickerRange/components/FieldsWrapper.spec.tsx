@@ -39,10 +39,16 @@ describe('DatePickerRange.FieldsWrapper', () => {
     expect(fieldsWrapper).not.toHaveAttribute('role');
   });
 
-  it("creates its own stacking context, so the joined groups' z-index levels stay inside it", () => {
-    const { getByTestId } = renderFieldsWrapper();
+  it("creates its own stacking context when isEdgeToEdge is set, so the joined groups' z-index levels stay inside it", () => {
+    const { getByTestId } = renderFieldsWrapper({ isEdgeToEdge: true });
 
     expect(getByTestId('fields-wrapper')).toHaveStyleRule('isolation', 'isolate');
+  });
+
+  it("creates no stacking context by default, since unjoined groups set no z-index, leaving the consumer's stacking order alone", () => {
+    const { getByTestId } = renderFieldsWrapper();
+
+    expect(getByTestId('fields-wrapper')).not.toHaveStyleRule('isolation', expect.any(String));
   });
 
   it('does not change layout or positioning, leaving those to the consumer', () => {

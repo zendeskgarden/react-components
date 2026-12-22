@@ -24,8 +24,9 @@ export type IDatePickerRangeFieldsWrapperProps = HTMLAttributes<HTMLDivElement> 
  * `DatePickerRange.StartGroup` and one `DatePickerRange.EndGroup`.
  *
  * Renders a plain `div` with no role and no layout, so style it as you need,
- * and keep the range in a `Fieldset` for its accessible name. It also contains
- * the stacking that keeps the right border on top where joined groups meet.
+ * and keep the range in a `Fieldset` for its accessible name. With
+ * `isEdgeToEdge`, it also contains the stacking that keeps the right border on
+ * top where the joined groups meet.
  */
 export const FieldsWrapper = forwardRef<
   HTMLDivElement,
@@ -35,7 +36,7 @@ export const FieldsWrapper = forwardRef<
 
   return (
     <DatePickerRangeFieldsWrapperContext.Provider value={contextValue}>
-      <StyledRangeFieldsWrapper {...props} ref={ref}>
+      <StyledRangeFieldsWrapper {...props} $isEdgeToEdge={isEdgeToEdge} ref={ref}>
         {children}
       </StyledRangeFieldsWrapper>
     </DatePickerRangeFieldsWrapperContext.Provider>
