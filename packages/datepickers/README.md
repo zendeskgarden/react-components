@@ -392,7 +392,11 @@ Code written against earlier 9.x versions type-checks against this one, and
 - **Keyboard and mouse:**
   - <kbd>Down Arrow</kbd> in the input opens the calendar and moves focus into
     the day grid. <kbd>Up Arrow</kbd> and <kbd>Space</kbd> in the input no
-    longer open it.
+    longer open it, and neither does typing in `DatePicker`'s input.
+  - In `DatePicker`, <kbd>Enter</kbd> in the input closes an open calendar and
+    settles the field, as before. While the calendar is closed, Enter is left to
+    the browser, so a surrounding form submits and the field settles once focus
+    leaves.
   - Clicking the input, or its label, opens the calendar. Clicking the input
     again closes it.
   - On a day, <kbd>Enter</kbd> selects it and closes the calendar.
