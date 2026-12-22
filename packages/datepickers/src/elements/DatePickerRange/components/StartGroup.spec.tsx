@@ -115,12 +115,12 @@ describe('DatePickerRange.StartGroup', () => {
       });
     });
 
-    it('declares its z-index once, from a level it sets at rest to its validation level and each state changes', () => {
+    it('declares its z-index once, from a level one above its validation level at rest, which each state changes', () => {
       const { getByTestId } = renderInContent({ isEdgeToEdge: true });
 
       expect(getByTestId('start-group')).toHaveStyleRule(
         '--zd-joined-group-z-index',
-        'var(--zd-input-group-validation-z-index, 0)',
+        'calc(var(--zd-input-group-validation-z-index, 0) + 1)',
         { modifier: '&&' }
       );
       expect(getByTestId('start-group')).toHaveStyleRule(
@@ -168,7 +168,7 @@ describe('DatePickerRange.StartGroup', () => {
     it('rises on hover above an abutting group, even a validated one, as InputGroup lifts a hovered item over a validated input', () => {
       const { getByTestId } = renderInContent({ isEdgeToEdge: true });
 
-      expect(getByTestId('start-group')).toHaveStyleRule('--zd-joined-group-z-index', '2', {
+      expect(getByTestId('start-group')).toHaveStyleRule('--zd-joined-group-z-index', '3', {
         modifier: '&&:hover'
       });
     });
@@ -176,18 +176,18 @@ describe('DatePickerRange.StartGroup', () => {
     it('rises above a hovered neighbor on focus-within, so a focused border is never re-covered by a merely-hovered one', () => {
       const { getByTestId } = renderInContent({ isEdgeToEdge: true });
 
-      expect(getByTestId('start-group')).toHaveStyleRule('--zd-joined-group-z-index', '3', {
+      expect(getByTestId('start-group')).toHaveStyleRule('--zd-joined-group-z-index', '4', {
         modifier: '&&:focus-within'
       });
     });
 
-    it('drops below an enabled EndGroup while disabled, even with validation or on hover, within the stacking context of Content', () => {
+    it('drops below an enabled EndGroup while disabled, even with validation or on hover, without going below 0, so an opaque Field background between it and Content cannot cover it', () => {
       const { getByTestId } = renderInContent({
         isEdgeToEdge: true,
         start: { validation: 'error', disabled: true }
       });
 
-      expect(getByTestId('start-group')).toHaveStyleRule('--zd-joined-group-z-index', '-1', {
+      expect(getByTestId('start-group')).toHaveStyleRule('--zd-joined-group-z-index', '0', {
         modifier: '&&:has(input:disabled)'
       });
     });

@@ -26,16 +26,19 @@ export interface IStyledJoinedGroupProps {
  *
  * The groups overlap by one border width, so whichever paints on top owns the seam. Without
  * a z-index, that's EndGroup, since it comes later in the DOM. `z-index` is declared once, from
- * `--zd-joined-group-z-index`. At rest that's forms' `--zd-input-group-validation-z-index`,
- * which forms sets (but doesn't apply) only while the group shows validation; each state
- * below changes it. As with StyledInputGroup's segmented children, a hovered item rises above
- * a validated one, within the stacking context `DatePickerRange.Content` provides. Unlike
- * them, a validated group also rises above a plain one, and focus rises above hover:
+ * `--zd-joined-group-z-index`. At rest that's one above forms'
+ * `--zd-input-group-validation-z-index`, which forms sets (but doesn't apply) only while the
+ * group shows validation; each state below changes it. As with StyledInputGroup's segmented
+ * children, a hovered item rises above a validated one, within the stacking context
+ * `DatePickerRange.Content` provides. Unlike them, a validated group also rises above a plain
+ * one, and focus rises above hover:
  *
  * | disabled | at rest | validated | hovered | focused |
- * | -1       | 0       | 1         | 2       | 3       |
+ * | 0        | 1       | 2         | 3       | 4       |
  *
- * A level that ties falls back to DOM order, so EndGroup wins.
+ * A level that ties falls back to DOM order, so EndGroup wins. No level goes below 0: a
+ * negative one would paint the group behind any background between it and `Content`, like
+ * an opaque `Field`, hiding the whole field.
  */
 export const StyledJoinedGroup = styled(InputGroup)<IStyledJoinedGroupProps>`
   ${props => {
@@ -65,16 +68,16 @@ export const StyledJoinedGroup = styled(InputGroup)<IStyledJoinedGroupProps>`
          */
         /* prettier-ignore */
         transition: border-color 0.25s ease-in-out, box-shadow 0.1s ease-in-out, z-index 0.25s ease-in-out;
-        /* the one z-index declaration; at rest the level is the validation level, and each state below changes it */
-        --zd-joined-group-z-index: var(--zd-input-group-validation-z-index, 0);
+        /* the one z-index declaration; at rest the level is one above the validation level, and each state below changes it */
+        --zd-joined-group-z-index: calc(var(--zd-input-group-validation-z-index, 0) + 1);
         z-index: var(--zd-joined-group-z-index);
 
         &:hover {
-          --zd-joined-group-z-index: 2;
+          --zd-joined-group-z-index: 3;
         }
 
         &:focus-within {
-          --zd-joined-group-z-index: 3;
+          --zd-joined-group-z-index: 4;
         }
 
         /*
@@ -82,7 +85,7 @@ export const StyledJoinedGroup = styled(InputGroup)<IStyledJoinedGroupProps>`
          * any \`input\`, so a native \`<input>\` counts without relying on forms' private styled components
          */
         &:has(input:disabled) {
-          --zd-joined-group-z-index: -1;
+          --zd-joined-group-z-index: 0;
         }
       }
     `;
