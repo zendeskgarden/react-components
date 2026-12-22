@@ -63,16 +63,78 @@ export const resolveWidgetBlur = ({
  * Calls `onFocusOut` once, when focus next leaves `element`. For a control outside every element
  * a widget listens on (e.g. the clear button of a `ClearableInput` with no group around it), so
  * the widget still learns when focus moves on. Returns a cleanup that stops listening.
+ *
+ * Chromium also blurs a focused element as it's removed, with no `relatedTarget`. That blur
+ * isn't focus moving on, so `onFocusOut` skips it, leaving it to `followRemoval`. Checking waits
+ * a microtask, since the element is still in the document while the blur is dispatched.
  */
 export const followFocusOut = (
   element: Element,
   onFocusOut: (e: FocusEvent) => void
 ): (() => void) => {
-  const handleFocusOut = (e: Event) => onFocusOut(e as FocusEvent);
+  let isFollowing = true;
+
+  const handleFocusOut = (e: Event) => {
+    const event = e as FocusEvent;
+
+    if (event.relatedTarget) {
+      onFocusOut(event);
+
+      return;
+    }
+
+    void Promise.resolve().then(() => {
+      if (isFollowing && element.isConnected) {
+        onFocusOut(event);
+      }
+    });
+  };
 
   element.addEventListener('focusout', handleFocusOut, { once: true });
 
-  return () => element.removeEventListener('focusout', handleFocusOut);
+  return () => {
+    isFollowing = false;
+    element.removeEventListener('focusout', handleFocusOut);
+  };
+};
+
+/**
+ * Calls `onRemoved` once if `element` leaves the document. For a focused control that can
+ * disappear under focus (e.g. a `ClearableInput`'s clear button, once its field turns read-only,
+ * disabled or empty). Browsers don't reliably fire `focusout` then, and React ignores events
+ * fired during its commit. Returns a cleanup that stops watching.
+ */
+export const followRemoval = (element: Element, onRemoved: () => void): (() => void) => {
+  const observer = new MutationObserver(() => {
+    if (!element.isConnected) {
+      observer.disconnect();
+      onRemoved();
+    }
+  });
+
+  observer.observe(element.ownerDocument, { childList: true, subtree: true });
+
+  return () => observer.disconnect();
+};
+
+/**
+ * Focuses the first of `candidates` that takes focus, unless focus is already somewhere other
+ * than the document body. Returns where focus ends up, or `null` for the document body.
+ */
+export const restoreLostFocus = (
+  candidates: (HTMLElement | null | undefined)[]
+): Element | null => {
+  const isLost = () => !document.activeElement || document.activeElement === document.body;
+
+  for (const candidate of candidates) {
+    if (!isLost()) {
+      break;
+    }
+
+    candidate?.focus();
+  }
+
+  return isLost() ? null : document.activeElement;
 };
 
 /**

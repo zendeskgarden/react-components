@@ -8,7 +8,7 @@
 import React, { useState } from 'react';
 import styled from 'styled-components';
 import userEvent from '@testing-library/user-event';
-import { RenderResult, render, fireEvent, waitFor } from 'garden-test-utils';
+import { RenderResult, act, render, fireEvent, waitFor } from 'garden-test-utils';
 import { addDays } from 'date-fns/addDays';
 import { subDays } from 'date-fns/subDays';
 import mockDate from 'mockdate';
@@ -1479,6 +1479,227 @@ describe('DatePicker', () => {
       expect(onValueSettledSpy).toHaveBeenCalledWith(
         expect.objectContaining({ valid: false, reason: 'malformed' })
       );
+    });
+  });
+
+  describe('when the focused clear button is removed', () => {
+    /** Rerenders, then waits out microtasks, so anything watching for the removal has run. */
+    const rerenderAndFlush = async (result: RenderResult, ui: React.ReactElement) => {
+      result.rerender(ui);
+      await act(() => Promise.resolve());
+    };
+
+    const TYPED = 'February 10, 2019';
+
+    const RemovalExample = ({
+      isMounted = true,
+      readOnly,
+      disabled,
+      ...props
+    }: Omit<IDatePickerProps, 'children'> & {
+      isMounted?: boolean;
+      readOnly?: boolean;
+      disabled?: boolean;
+    }) => (
+      <>
+        {!!isMounted && (
+          <DatePicker value={DEFAULT_DATE} onChange={onChangeSpy} {...props}>
+            <ClearableInput data-test-id="input" readOnly={readOnly} disabled={disabled} />
+          </DatePicker>
+        )}
+        <button data-test-id="outside" type="button">
+          Outside
+        </button>
+      </>
+    );
+
+    /** Types `text` into the input, then Tabs onto its clear button. */
+    const focusClearButton = async (
+      { getByRole, getByTestId }: RenderResult,
+      text: string = TYPED
+    ) => {
+      const input = getByTestId('input');
+
+      await user.click(input);
+      await user.clear(input);
+      await user.type(input, text, { skipClick: true });
+      await user.tab();
+
+      expect(getByRole('button', { name: 'Clear' })).toHaveFocus();
+    };
+
+    describe.each([
+      ['with no removal blur (Firefox, WebKit)', false],
+      ['with a removal blur (Chromium)', true]
+    ])('%s', (_, hasRemovalBlur) => {
+      let removeChildSpy: jest.SpyInstance | undefined;
+
+      beforeEach(() => {
+        if (hasRemovalBlur) {
+          const removeChild = Node.prototype.removeChild;
+
+          // Chromium blurs a focused element as it's removed, which jsdom doesn't. React's
+          // event system is paused during commit, so only native listeners hear it.
+          removeChildSpy = jest
+            .spyOn(Node.prototype, 'removeChild')
+            .mockImplementation(function removeChildWithBlur<T extends Node>(
+              this: Node,
+              child: T
+            ): T {
+              const activeElement = document.activeElement;
+
+              if (activeElement && child.contains(activeElement)) {
+                activeElement.dispatchEvent(new FocusEvent('blur', { relatedTarget: null }));
+                activeElement.dispatchEvent(
+                  new FocusEvent('focusout', { bubbles: true, relatedTarget: null })
+                );
+              }
+
+              return removeChild.call(this, child) as T;
+            });
+        }
+      });
+
+      afterEach(() => {
+        removeChildSpy?.mockRestore();
+        removeChildSpy = undefined;
+      });
+
+      describe.each([
+        ['without the calendar button', false],
+        ['with the calendar button', true]
+      ])('%s', (__, hasTrigger) => {
+        it('moves focus to the input when the field becomes read-only, then settles once when focus leaves the field', async () => {
+          const onValueSettledSpy = jest.fn();
+          const result = render(
+            <RemovalExample hasTrigger={hasTrigger} onValueSettled={onValueSettledSpy} />
+          );
+          const input = result.getByTestId('input');
+
+          await focusClearButton(result);
+          onValueSettledSpy.mockClear();
+
+          await rerenderAndFlush(
+            result,
+            <RemovalExample hasTrigger={hasTrigger} onValueSettled={onValueSettledSpy} readOnly />
+          );
+
+          expect(input).toHaveFocus();
+          expect(onValueSettledSpy).not.toHaveBeenCalled();
+
+          await user.click(result.getByTestId('outside'));
+          await user.click(document.body);
+
+          expect(onValueSettledSpy).toHaveBeenCalledTimes(1);
+          expect(onValueSettledSpy).toHaveBeenCalledWith({
+            date: new Date(2019, 1, 10),
+            inputValue: TYPED,
+            valid: true
+          });
+        });
+
+        it('reverts malformed text without an onValueSettled handler once focus leaves the read-only field', async () => {
+          const result = render(<RemovalExample hasTrigger={hasTrigger} />);
+          const input = result.getByTestId('input');
+
+          await focusClearButton(result, 'invalid date');
+
+          await rerenderAndFlush(result, <RemovalExample hasTrigger={hasTrigger} readOnly />);
+
+          expect(input).toHaveFocus();
+          expect(input).toHaveValue('invalid date');
+
+          await user.click(result.getByTestId('outside'));
+
+          expect(input).toHaveValue('February 5, 2019');
+        });
+
+        it('settles once right away when the field becomes disabled, leaving focus where the browser put it', async () => {
+          const onValueSettledSpy = jest.fn();
+          const result = render(
+            <RemovalExample hasTrigger={hasTrigger} onValueSettled={onValueSettledSpy} />
+          );
+
+          await focusClearButton(result);
+          onValueSettledSpy.mockClear();
+
+          await rerenderAndFlush(
+            result,
+            <RemovalExample hasTrigger={hasTrigger} onValueSettled={onValueSettledSpy} disabled />
+          );
+
+          expect(document.body).toHaveFocus();
+          expect(onValueSettledSpy).toHaveBeenCalledTimes(1);
+          expect(onValueSettledSpy).toHaveBeenCalledWith({
+            date: new Date(2019, 1, 10),
+            inputValue: TYPED,
+            valid: true
+          });
+
+          await user.click(result.getByTestId('outside'));
+
+          expect(onValueSettledSpy).toHaveBeenCalledTimes(1);
+        });
+
+        it('moves focus to the input when the parent clears the value, then settles once when focus leaves the field', async () => {
+          const onValueSettledSpy = jest.fn();
+          const result = render(
+            <RemovalExample hasTrigger={hasTrigger} onValueSettled={onValueSettledSpy} />
+          );
+          const input = result.getByTestId('input');
+
+          await focusClearButton(result);
+          onValueSettledSpy.mockClear();
+
+          await rerenderAndFlush(
+            result,
+            <RemovalExample
+              hasTrigger={hasTrigger}
+              onValueSettled={onValueSettledSpy}
+              value={undefined}
+            />
+          );
+
+          expect(input).toHaveFocus();
+          expect(input).toHaveValue('');
+          expect(onValueSettledSpy).not.toHaveBeenCalled();
+
+          await user.click(result.getByTestId('outside'));
+          await user.click(document.body);
+
+          expect(onValueSettledSpy).toHaveBeenCalledTimes(1);
+          expect(onValueSettledSpy).toHaveBeenCalledWith({
+            date: undefined,
+            inputValue: '',
+            valid: true
+          });
+        });
+
+        it('neither settles nor changes when the whole date picker unmounts', async () => {
+          const onValueSettledSpy = jest.fn();
+          const result = render(
+            <RemovalExample hasTrigger={hasTrigger} onValueSettled={onValueSettledSpy} />
+          );
+
+          await focusClearButton(result);
+          onValueSettledSpy.mockClear();
+          jest.mocked(onChangeSpy).mockClear();
+
+          await rerenderAndFlush(
+            result,
+            <RemovalExample
+              hasTrigger={hasTrigger}
+              onValueSettled={onValueSettledSpy}
+              isMounted={false}
+            />
+          );
+
+          await user.click(result.getByTestId('outside'));
+
+          expect(onValueSettledSpy).not.toHaveBeenCalled();
+          expect(onChangeSpy).not.toHaveBeenCalled();
+        });
+      });
     });
   });
 });

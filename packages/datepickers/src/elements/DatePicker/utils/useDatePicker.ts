@@ -30,8 +30,11 @@ import {
   composeActionButtonProps,
   focusIntoDialog,
   followFocusOut,
+  followRemoval,
+  isControlOf,
   isInsideWidget,
-  resolveWidgetBlur
+  resolveWidgetBlur,
+  restoreLostFocus
 } from '../../../utils/dialog-trigger-utils';
 import {
   datepickerReducer,
@@ -195,15 +198,17 @@ export function useDatePicker({
     gridRef.current?.querySelector<HTMLTableCellElement>('[tabindex="0"]')?.focus();
   }, [state.focusedDate]);
 
-  /** Stops following focus on a control outside the widget's own elements (see `handleWidgetBlur`). */
+  /** Stops following a focused control of the input (see `handleFocusLeave`). */
   const stopFollowingControlRef = useRef<(() => void) | null>(null);
-  const handleWidgetBlurRef = useRef<(e: FocusEvent | React.FocusEvent) => void>(() => undefined);
+  /** Lets a control's listeners reach the latest handlers (set below, once both exist). */
+  const handleFocusLeaveRef = useRef<(relatedTarget: Node | null) => void>(() => undefined);
+  const handleControlRemovedRef = useRef<() => void>(() => undefined);
 
   useEffect(() => () => stopFollowingControlRef.current?.(), []);
 
-  const handleWidgetBlur = useCallback(
-    (e: FocusEvent | React.FocusEvent) => {
-      const relatedTarget = e.relatedTarget as Node | null;
+  /** Settles and closes once focus moves to `relatedTarget` outside the widget. */
+  const handleFocusLeave = useCallback(
+    (relatedTarget: Node | null) => {
       const widgetRefs = [groupRef, inputRef, dialogRef];
       const { shouldSettle, shouldClose } = resolveWidgetBlur({
         relatedTarget,
@@ -214,16 +219,25 @@ export function useDatePicker({
       stopFollowingControlRef.current?.();
       stopFollowingControlRef.current = null;
 
-      // A control of the input outside the group (e.g. a `ClearableInput`'s clear button, with
-      // no calendar button) is part of the field, but no handler here hears focus leave it.
+      // Follows focus onto a control of the input (e.g. a `ClearableInput`'s clear button). It's
+      // part of the field, but it can disappear under focus, and outside the group (with no
+      // calendar button) no handler here hears focus leave it.
       if (
         !shouldSettle &&
         relatedTarget instanceof Element &&
-        !isInsideWidget(relatedTarget, widgetRefs)
+        isControlOf(relatedTarget, inputRef.current)
       ) {
-        stopFollowingControlRef.current = followFocusOut(relatedTarget, event =>
-          handleWidgetBlurRef.current(event)
-        );
+        const stops = [followRemoval(relatedTarget, () => handleControlRemovedRef.current())];
+
+        if (!isInsideWidget(relatedTarget, widgetRefs)) {
+          stops.push(
+            followFocusOut(relatedTarget, event =>
+              handleFocusLeaveRef.current(event.relatedTarget as Node | null)
+            )
+          );
+        }
+
+        stopFollowingControlRef.current = () => stops.forEach(stop => stop());
       }
 
       if (shouldSettle) {
@@ -237,7 +251,30 @@ export function useDatePicker({
     [inputRef, settleValue, state.isOpen]
   );
 
-  handleWidgetBlurRef.current = handleWidgetBlur;
+  const handleWidgetBlur = useCallback(
+    (e: FocusEvent | React.FocusEvent) => handleFocusLeave(e.relatedTarget as Node | null),
+    [handleFocusLeave]
+  );
+
+  /**
+   * The focused control is gone, so no `focusout` may come. Focus moves back to the input when
+   * it can take focus (e.g. once it's read-only), so the field settles when it's left. Otherwise
+   * (e.g. disabled) the field settles now. If the input is gone too, the date picker is
+   * unmounting, so nothing settles.
+   */
+  const handleControlRemoved = useCallback(() => {
+    stopFollowingControlRef.current?.();
+    stopFollowingControlRef.current = null;
+
+    if (!inputRef.current?.isConnected) {
+      return;
+    }
+
+    handleFocusLeave(restoreLostFocus([inputRef.current]));
+  }, [inputRef, handleFocusLeave]);
+
+  handleFocusLeaveRef.current = handleFocusLeave;
+  handleControlRemovedRef.current = handleControlRemoved;
 
   const getGroupProps = useCallback(
     (props: ElementProps<HTMLDivElement> = {}) => {

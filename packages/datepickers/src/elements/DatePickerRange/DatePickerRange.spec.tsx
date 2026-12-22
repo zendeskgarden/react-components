@@ -1958,6 +1958,330 @@ describe('DatePickerRange', () => {
     });
   });
 
+  describe('when the focused clear button is removed', () => {
+    /** Rerenders, then waits out microtasks, so anything watching for the removal has run. */
+    const rerenderAndFlush = async (result: RenderResult, ui: React.ReactElement) => {
+      result.rerender(ui);
+      await act(() => Promise.resolve());
+    };
+
+    type Field = 'start' | 'end';
+
+    const FieldComponent = { start: DatePickerRange.Start, end: DatePickerRange.End };
+    const GroupComponent = { start: DatePickerRange.StartGroup, end: DatePickerRange.EndGroup };
+    const TYPED = { start: '2/10/2019', end: '3/10/2019' };
+    const TYPED_DATE = { start: new Date(2019, 1, 10), end: new Date(2019, 2, 10) };
+    const COMMITTED = { start: 'February 5, 2019', end: 'March 5, 2019' };
+
+    interface IRemovalExampleProps {
+      field: Field;
+      hasGroup: boolean;
+      hasSharedTrigger: boolean;
+      isMounted?: boolean;
+      isCleared?: boolean;
+      readOnly?: boolean;
+      disabled?: boolean;
+      onValueSettled?: IDatePickerRangeProps['onValueSettled'];
+    }
+
+    /** Puts a `ClearableInput` in `field`, and a plain input in the other field. */
+    const RemovalExample = ({
+      field,
+      hasGroup,
+      hasSharedTrigger,
+      isMounted = true,
+      isCleared,
+      readOnly,
+      disabled,
+      onValueSettled
+    }: IRemovalExampleProps) => {
+      const renderField = (fieldName: Field) => {
+        const FieldTag = FieldComponent[fieldName];
+
+        if (fieldName !== field) {
+          return (
+            <FieldTag>
+              <input data-test-id={fieldName} />
+            </FieldTag>
+          );
+        }
+
+        const fieldElement = (
+          <FieldTag>
+            <ClearableInput data-test-id={fieldName} readOnly={readOnly} disabled={disabled} />
+          </FieldTag>
+        );
+
+        if (!hasGroup) {
+          return fieldElement;
+        }
+
+        const GroupTag = GroupComponent[fieldName];
+
+        return (
+          <GroupTag>
+            {fieldElement}
+            <DatePickerRange.Trigger data-test-id={`${fieldName}-trigger`} />
+          </GroupTag>
+        );
+      };
+
+      return (
+        <>
+          {!!isMounted && (
+            <DatePickerRange
+              startValue={isCleared && field === 'start' ? undefined : DEFAULT_START_VALUE}
+              endValue={isCleared && field === 'end' ? undefined : DEFAULT_END_VALUE}
+              onChange={onChangeSpy}
+              onValueSettled={onValueSettled}
+            >
+              {renderField('start')}
+              {renderField('end')}
+              {!!hasSharedTrigger && <DatePickerRange.Trigger data-test-id="shared-trigger" />}
+              <DatePickerRange.Dialog>
+                <DatePickerRange.Calendar />
+              </DatePickerRange.Dialog>
+            </DatePickerRange>
+          )}
+          <button data-test-id="outside" type="button">
+            Outside
+          </button>
+        </>
+      );
+    };
+
+    describe.each([
+      ['with no removal blur (Firefox, WebKit)', false],
+      ['with a removal blur (Chromium)', true]
+    ])('%s', (_, hasRemovalBlur) => {
+      let removeChildSpy: jest.SpyInstance | undefined;
+
+      beforeEach(() => {
+        if (hasRemovalBlur) {
+          const removeChild = Node.prototype.removeChild;
+
+          // Chromium blurs a focused element as it's removed, which jsdom doesn't. React's
+          // event system is paused during commit, so only native listeners hear it.
+          removeChildSpy = jest
+            .spyOn(Node.prototype, 'removeChild')
+            .mockImplementation(function removeChildWithBlur<T extends Node>(
+              this: Node,
+              child: T
+            ): T {
+              const activeElement = document.activeElement;
+
+              if (activeElement && child.contains(activeElement)) {
+                activeElement.dispatchEvent(new FocusEvent('blur', { relatedTarget: null }));
+                activeElement.dispatchEvent(
+                  new FocusEvent('focusout', { bubbles: true, relatedTarget: null })
+                );
+              }
+
+              return removeChild.call(this, child) as T;
+            });
+        }
+      });
+
+      afterEach(() => {
+        removeChildSpy?.mockRestore();
+        removeChildSpy = undefined;
+      });
+
+      describe.each(['start', 'end'] as const)('for %s', field => {
+        // Tab from Start onto its clear button keeps the dialog open; from End, it closes it.
+        const isOpenOnClear = field === 'start';
+        const expectedChange =
+          field === 'start'
+            ? { startValue: TYPED_DATE.start, endValue: DEFAULT_END_VALUE }
+            : { startValue: DEFAULT_START_VALUE, endValue: TYPED_DATE.end };
+
+        describe.each([
+          ['without a group', false],
+          ['inside its group', true]
+        ])('with a ClearableInput %s', (__, hasGroup) => {
+          describe.each([
+            ['without a shared Trigger', false],
+            ['with a shared Trigger outside both groups', true]
+          ])('and %s', (___, hasSharedTrigger) => {
+            const baseProps = { field, hasGroup, hasSharedTrigger };
+
+            /** Types `text` into the field, then Tabs onto its clear button. */
+            const focusClearButton = async (
+              { getByRole, getByTestId }: RenderResult,
+              text: string = TYPED[field]
+            ) => {
+              const input = getByTestId(field);
+
+              await user.click(input);
+              await user.clear(input);
+              await user.type(input, text, { skipClick: true });
+              await user.tab();
+
+              expect(getByRole('button', { name: 'Clear' })).toHaveFocus();
+              expect(getByRole('dialog', { hidden: true })).toHaveAttribute(
+                'data-test-open',
+                String(isOpenOnClear)
+              );
+            };
+
+            it('moves focus to the input when the field becomes read-only, then settles once when focus leaves the field', async () => {
+              const onValueSettledSpy = jest.fn();
+              const result = render(
+                <RemovalExample {...baseProps} onValueSettled={onValueSettledSpy} />
+              );
+              const input = result.getByTestId(field);
+
+              await focusClearButton(result);
+              onValueSettledSpy.mockClear();
+
+              await rerenderAndFlush(
+                result,
+                <RemovalExample {...baseProps} onValueSettled={onValueSettledSpy} readOnly />
+              );
+
+              expect(input).toHaveFocus();
+              expect(onValueSettledSpy).not.toHaveBeenCalled();
+              expect(onChangeSpy).not.toHaveBeenCalled();
+              expect(result.getByRole('dialog', { hidden: true })).toHaveAttribute(
+                'data-test-open',
+                String(isOpenOnClear)
+              );
+
+              await user.click(result.getByTestId('outside'));
+              await user.click(document.body);
+
+              expect(onValueSettledSpy).toHaveBeenCalledTimes(1);
+              expect(onValueSettledSpy).toHaveBeenCalledWith(
+                expect.objectContaining({ field, date: TYPED_DATE[field], valid: true })
+              );
+              expect(onChangeSpy).toHaveBeenCalledTimes(1);
+              expect(onChangeSpy).toHaveBeenCalledWith(expectedChange);
+              expect(result.getByRole('dialog', { hidden: true })).toHaveAttribute(
+                'data-test-open',
+                'false'
+              );
+            });
+
+            it('reverts malformed text without an onValueSettled handler once focus leaves the read-only field', async () => {
+              const result = render(<RemovalExample {...baseProps} />);
+              const input = result.getByTestId(field);
+
+              await focusClearButton(result, 'invalid date');
+
+              await rerenderAndFlush(result, <RemovalExample {...baseProps} readOnly />);
+
+              expect(input).toHaveFocus();
+              expect(input).toHaveValue('invalid date');
+
+              await user.click(result.getByTestId('outside'));
+
+              expect(input).toHaveValue(COMMITTED[field]);
+            });
+
+            it(`settles once right away when the field becomes disabled, ${
+              hasSharedTrigger
+                ? 'moving focus to the shared Trigger'
+                : 'leaving focus where the browser put it and closing the dialog'
+            }`, async () => {
+              const onValueSettledSpy = jest.fn();
+              const result = render(
+                <RemovalExample {...baseProps} onValueSettled={onValueSettledSpy} />
+              );
+
+              await focusClearButton(result);
+              onValueSettledSpy.mockClear();
+
+              await rerenderAndFlush(
+                result,
+                <RemovalExample {...baseProps} onValueSettled={onValueSettledSpy} disabled />
+              );
+
+              if (hasSharedTrigger) {
+                expect(result.getByTestId('shared-trigger')).toHaveFocus();
+                // The other field can still change, so the calendar stays as it was.
+                expect(result.getByRole('dialog', { hidden: true })).toHaveAttribute(
+                  'data-test-open',
+                  String(isOpenOnClear)
+                );
+              } else {
+                expect(document.body).toHaveFocus();
+                expect(result.getByRole('dialog', { hidden: true })).toHaveAttribute(
+                  'data-test-open',
+                  'false'
+                );
+              }
+
+              expect(onValueSettledSpy).toHaveBeenCalledTimes(1);
+              expect(onValueSettledSpy).toHaveBeenCalledWith(
+                expect.objectContaining({ field, date: TYPED_DATE[field], valid: true })
+              );
+              expect(onChangeSpy).toHaveBeenCalledTimes(1);
+              expect(onChangeSpy).toHaveBeenCalledWith(expectedChange);
+
+              await user.click(result.getByTestId('outside'));
+
+              expect(onValueSettledSpy).toHaveBeenCalledTimes(1);
+              expect(onChangeSpy).toHaveBeenCalledTimes(1);
+            });
+
+            it('moves focus to the input when the parent clears the value, then settles once when focus leaves the field', async () => {
+              const onValueSettledSpy = jest.fn();
+              const result = render(
+                <RemovalExample {...baseProps} onValueSettled={onValueSettledSpy} />
+              );
+              const input = result.getByTestId(field);
+
+              await focusClearButton(result);
+              onValueSettledSpy.mockClear();
+
+              await rerenderAndFlush(
+                result,
+                <RemovalExample {...baseProps} onValueSettled={onValueSettledSpy} isCleared />
+              );
+
+              expect(input).toHaveFocus();
+              expect(input).toHaveValue('');
+              expect(onValueSettledSpy).not.toHaveBeenCalled();
+
+              await user.click(result.getByTestId('outside'));
+              await user.click(document.body);
+
+              expect(onValueSettledSpy).toHaveBeenCalledTimes(1);
+              expect(onValueSettledSpy).toHaveBeenCalledWith(
+                expect.objectContaining({ field, inputValue: '', valid: true })
+              );
+              expect(onChangeSpy).not.toHaveBeenCalled();
+            });
+
+            it('neither settles nor changes when the whole date picker unmounts', async () => {
+              const onValueSettledSpy = jest.fn();
+              const result = render(
+                <RemovalExample {...baseProps} onValueSettled={onValueSettledSpy} />
+              );
+
+              await focusClearButton(result);
+              onValueSettledSpy.mockClear();
+
+              await rerenderAndFlush(
+                result,
+                <RemovalExample
+                  {...baseProps}
+                  onValueSettled={onValueSettledSpy}
+                  isMounted={false}
+                />
+              );
+
+              await user.click(result.getByTestId('outside'));
+
+              expect(onValueSettledSpy).not.toHaveBeenCalled();
+              expect(onChangeSpy).not.toHaveBeenCalled();
+            });
+          });
+        });
+      });
+    });
+  });
+
   describe('group semantics within labelled Fields', () => {
     it("keeps a single labelled group per field inside StartGroup/EndGroup, dropping each ClearableInput's own", () => {
       const { getAllByRole, getByTestId } = render(

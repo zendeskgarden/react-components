@@ -135,6 +135,23 @@ const [reason, setReason] = useState();
 The pattern stories show each `reason`, for both `DatePicker` and
 `DatePickerRange`.
 
+### Disabling a field while it's in use
+
+A field can turn read-only or disabled while someone is using it, for example
+when another person saves the same record, or while a save is in progress. If a
+`ClearableInput`'s clear button has focus, it disappears with the change (or
+when you clear the field's value), so the date picker moves focus for you:
+
+- A read-only or emptied field gets focus back on its input, and settles once
+  focus leaves it.
+- A disabled field can't take focus, so it settles right away. In a
+  `DatePickerRange`, focus moves to a calendar button outside both groups, if
+  there is one. Otherwise focus is lost, so move it yourself to something that
+  explains the change, such as a message saying the record is saving or locked.
+
+Either way, a valid typed date still reaches your `onChange` handler, so ignore
+it if the field is locked.
+
 ### Adding a calendar button
 
 To group the input with a calendar button, set `hasTrigger`. The button makes

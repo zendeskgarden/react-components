@@ -43,8 +43,10 @@ import { getStartOfWeek, isDateWithinRange, readFieldDate } from '../../../utils
 import {
   composeActionButtonProps,
   followFocusOut,
+  followRemoval,
   isControlOf,
   resolveWidgetBlur,
+  restoreLostFocus,
   shouldOpenOnGroupClick
 } from '../../../utils/dialog-trigger-utils';
 import {
@@ -345,10 +347,11 @@ export function useDatePickerRange({
     }
   }, [isOpen]);
 
-  const handleWidgetBlur = useCallback(
-    (e: React.FocusEvent) => {
+  /** Closes the dialog once focus moves to `relatedTarget` outside the widget. */
+  const closeOnFocusLeave = useCallback(
+    (relatedTarget: Node | null) => {
       const { shouldClose } = resolveWidgetBlur({
-        relatedTarget: e.relatedTarget as Node | null,
+        relatedTarget,
         widgetRefs: getWidgetRefs(),
         inputs: [startInputRef.current, endInputRef.current]
       });
@@ -358,6 +361,11 @@ export function useDatePickerRange({
       }
     },
     [isOpen, getWidgetRefs, startInputRef, endInputRef]
+  );
+
+  const handleWidgetBlur = useCallback(
+    (e: React.FocusEvent | FocusEvent) => closeOnFocusLeave(e.relatedTarget as Node | null),
+    [closeOnFocusLeave]
   );
 
   const registerDialog = useCallback(() => {
@@ -643,10 +651,14 @@ export function useDatePickerRange({
     formatDate
   ]);
 
-  /** Stops following focus on each field's control outside its group (see `followFieldControl`). */
+  /** Stops following focus on each field's control (see `followFieldControl`). */
   const stopFollowingControlRef = useRef<Partial<Record<DatePickerRangeField, () => void>>>({});
-  /** Lets a control's one-time listener reach the latest handler (set below, once both exist). */
+  /** Lets a control's listeners reach the latest handlers (set below, once they exist). */
   const controlFocusOutHandlersRef = useRef<Record<DatePickerRangeField, (e: FocusEvent) => void>>({
+    start: () => undefined,
+    end: () => undefined
+  });
+  const controlRemovedHandlersRef = useRef<Record<DatePickerRangeField, () => void>>({
     start: () => undefined,
     end: () => undefined
   });
@@ -656,27 +668,52 @@ export function useDatePickerRange({
     []
   );
 
+  const stopFollowingControl = useCallback((field: DatePickerRangeField) => {
+    stopFollowingControlRef.current[field]?.();
+    stopFollowingControlRef.current[field] = undefined;
+  }, []);
+
   /**
-   * Follows focus onto a control of the field's input that's outside its group (e.g. the clear
-   * button of a `ClearableInput` with no `StartGroup`). No handler here listens there, so this
-   * lets the field settle once focus leaves the control. Any other `node` stops following.
+   * Follows focus onto a control of the field's input (e.g. a `ClearableInput`'s clear button),
+   * which can disappear under focus. Outside the field's group (e.g. with no `StartGroup`), no
+   * handler here listens there either, so this also lets the field settle once focus leaves the
+   * control. Any other `node` stops following.
    */
   const followFieldControl = useCallback(
     (field: DatePickerRangeField, node: Node | null) => {
-      stopFollowingControlRef.current[field]?.();
-      stopFollowingControlRef.current[field] = undefined;
+      stopFollowingControl(field);
 
-      if (
-        node instanceof Element &&
-        isControlOf(node, getFieldInput(field)) &&
-        !getFieldBoundary(field)?.contains(node)
-      ) {
-        stopFollowingControlRef.current[field] = followFocusOut(node, e =>
-          controlFocusOutHandlersRef.current[field](e)
-        );
+      if (node instanceof Element && isControlOf(node, getFieldInput(field))) {
+        const stops = [followRemoval(node, () => controlRemovedHandlersRef.current[field]())];
+
+        if (!getFieldBoundary(field)?.contains(node)) {
+          stops.push(followFocusOut(node, e => controlFocusOutHandlersRef.current[field](e)));
+        }
+
+        stopFollowingControlRef.current[field] = () => stops.forEach(stop => stop());
       }
     },
-    [getFieldBoundary, getFieldInput]
+    [getFieldBoundary, getFieldInput, stopFollowingControl]
+  );
+
+  /**
+   * Where focus goes when a field's focused control disappears, if it's lost: the field's own
+   * input, then a `Trigger` outside both groups. A `Trigger` inside a group belongs to that
+   * group's field, so it's left out.
+   */
+  const getFocusRestoreTargets = useCallback(
+    (field: DatePickerRangeField) => [
+      getFieldInput(field),
+      ...[...triggerRefsRef.current]
+        .map(ref => ref.current)
+        .filter(
+          trigger =>
+            !!trigger &&
+            !startGroupRef.current?.contains(trigger) &&
+            !endGroupRef.current?.contains(trigger)
+        )
+    ],
+    [getFieldInput]
   );
 
   const handleStartBlur = useCallback(
@@ -699,7 +736,7 @@ export function useDatePickerRange({
         handleStartBlur(e.relatedTarget as Element | null);
       }
 
-      handleWidgetBlur(e as unknown as React.FocusEvent);
+      handleWidgetBlur(e);
     },
     [handleStartBlur, handleWidgetBlur]
   );
@@ -711,13 +748,14 @@ export function useDatePickerRange({
         startIsBlurPendingRef.current &&
         !isInsideField('start', e.relatedTarget as Node | null)
       ) {
+        stopFollowingControl('start');
         startIsBlurPendingRef.current = false;
         commitStartBlur();
       }
 
       handleWidgetBlur(e);
     },
-    [isInsideField, startInputRef, commitStartBlur, handleWidgetBlur]
+    [isInsideField, startInputRef, commitStartBlur, handleWidgetBlur, stopFollowingControl]
   );
 
   const getStartGroupProps = useCallback(
@@ -906,7 +944,7 @@ export function useDatePickerRange({
         handleEndBlur(e.relatedTarget as Element | null);
       }
 
-      handleWidgetBlur(e as unknown as React.FocusEvent);
+      handleWidgetBlur(e);
     },
     [handleEndBlur, handleWidgetBlur]
   );
@@ -916,6 +954,33 @@ export function useDatePickerRange({
     end: handleEndControlFocusOut
   };
 
+  /**
+   * The field's focused control is gone, so no `focusout` may come. If focus is lost, it moves
+   * to the field's input when that can take focus (e.g. once it's read-only), so the field
+   * settles when it's left. Otherwise it moves to a `Trigger` outside both groups, or stays lost,
+   * and the field settles now. If the input is gone too, the date picker is unmounting, so
+   * nothing settles.
+   */
+  const handleControlRemoved = (field: DatePickerRangeField) => {
+    stopFollowingControl(field);
+
+    const isBlurPending = (field === 'start' ? startIsBlurPendingRef : endIsBlurPendingRef).current;
+
+    if (!getFieldInput(field)?.isConnected || !isBlurPending) {
+      return;
+    }
+
+    const activeElement = restoreLostFocus(getFocusRestoreTargets(field));
+
+    (field === 'start' ? handleStartBlur : handleEndBlur)(activeElement);
+    closeOnFocusLeave(activeElement);
+  };
+
+  controlRemovedHandlersRef.current = {
+    start: () => handleControlRemoved('start'),
+    end: () => handleControlRemoved('end')
+  };
+
   const handleEndBoundaryBlur = useCallback(
     (e: React.FocusEvent) => {
       if (
@@ -923,13 +988,14 @@ export function useDatePickerRange({
         endIsBlurPendingRef.current &&
         !isInsideField('end', e.relatedTarget as Node | null)
       ) {
+        stopFollowingControl('end');
         endIsBlurPendingRef.current = false;
         commitEndBlur();
       }
 
       handleWidgetBlur(e);
     },
-    [isInsideField, endInputRef, commitEndBlur, handleWidgetBlur]
+    [isInsideField, endInputRef, commitEndBlur, handleWidgetBlur, stopFollowingControl]
   );
 
   const getEndGroupProps = useCallback(
