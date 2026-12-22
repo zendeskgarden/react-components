@@ -154,11 +154,11 @@ it if the field is locked.
 
 ### Adding a calendar button
 
-To group the input with a calendar button, set `hasTrigger`. The button makes
-the calendar easier to find and use. Keyboard and screen reader users can tab
-to it and hear its name and whether the calendar is open, instead of having to
-know that <kbd>Down Arrow</kbd> opens the calendar, and everyone gets a visible
-control to click.
+To group the input with a calendar button, set `hasTrigger`. The button gives
+everyone a visible control to open the calendar, and screen reader users a
+named button to find, which tells them whether the calendar is open. It isn't
+in the Tab sequence: keyboard users open the calendar from the input with
+<kbd>Down Arrow</kbd>, as in the WAI-ARIA date picker pattern.
 
 Use `hasTrigger` with `Input` or `ClearableInput`, not with `MediaInput`,
 `isBare` or a native `<input>`. With or without the button, the input opens the
@@ -200,7 +200,7 @@ import { Grid } from '@zendeskgarden/react-grid';
 A `MediaInput` with its own calendar icon keeps working with `DatePicker`. For
 new work, or when you're revisiting a date picker, prefer an `Input` or
 `ClearableInput` with `hasTrigger` (see "Adding a calendar button"). The icon
-is decorative, so it gives keyboard and screen reader users nothing to find.
+is decorative, so it gives screen reader users nothing to find.
 
 `DatePicker` only sees the `<input>` inside a `MediaInput`, so it needs some
 help. Keep `hasTrigger={false}` (it'll be required once the default becomes
