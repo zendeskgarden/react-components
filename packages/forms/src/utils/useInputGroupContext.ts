@@ -14,9 +14,9 @@ interface IInputGroupContext {
   isCompact?: boolean;
   isUnified?: boolean;
   /**
-   * The id of the `Field` label this group is labelled by, if any. A nested group labelled
-   * by the same label leaves out its own `role` and `aria-labelledby`, so the name isn't
-   * announced twice.
+   * The `aria-labelledby` id this group is actually named by, if any. A nested group
+   * labelled by the same `Field` label leaves out its own `role` and `aria-labelledby`, so
+   * the name isn't announced twice. Unset when the group's role can't carry a name.
    */
   labelId?: string;
   /** Registers a child Input's validation with the nearest unified group. */

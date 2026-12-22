@@ -612,6 +612,62 @@ describe('InputGroup', () => {
       );
 
       expect(getByTestId('inner')).toHaveAttribute('role', 'group');
+      expect(getByTestId('inner')).toHaveAccessibleName('Price');
+    });
+
+    it('keeps a Field-labelled nested group inside a parent named by its own aria-labelledby', () => {
+      const { getByTestId } = render(
+        <Field>
+          <Field.Label>Departure date</Field.Label>
+          <span id="trip-label">Trip</span>
+          <InputGroup data-test-id="outer" aria-labelledby="trip-label">
+            <InputGroup data-test-id="inner">
+              <Input />
+            </InputGroup>
+          </InputGroup>
+        </Field>
+      );
+
+      expect(getByTestId('outer')).toHaveAttribute('role', 'group');
+      expect(getByTestId('outer')).toHaveAccessibleName('Trip');
+      expect(getByTestId('inner')).toHaveAttribute('role', 'group');
+      expect(getByTestId('inner')).toHaveAccessibleName('Departure date');
+    });
+
+    it.each(['none', 'presentation'])(
+      'keeps a Field-labelled nested group inside a parent with role="%s"',
+      role => {
+        const { getByTestId } = render(
+          <Field>
+            <Field.Label>Departure date</Field.Label>
+            <InputGroup data-test-id="outer" role={role}>
+              <InputGroup data-test-id="inner">
+                <Input />
+              </InputGroup>
+            </InputGroup>
+          </Field>
+        );
+
+        expect(getByTestId('inner')).toHaveAttribute('role', 'group');
+        expect(getByTestId('inner')).toHaveAccessibleName('Departure date');
+      }
+    );
+
+    it('keeps a Field-labelled nested group inside a parent whose role is overridden with undefined', () => {
+      const { getByTestId } = render(
+        <Field>
+          <Field.Label>Departure date</Field.Label>
+          <InputGroup data-test-id="outer" role={undefined}>
+            <InputGroup data-test-id="inner">
+              <Input />
+            </InputGroup>
+          </InputGroup>
+        </Field>
+      );
+
+      expect(getByTestId('outer')).not.toHaveAttribute('role');
+      expect(getByTestId('inner')).toHaveAttribute('role', 'group');
+      expect(getByTestId('inner')).toHaveAccessibleName('Departure date');
     });
 
     it('keeps the role of nested groups outside a Field, since neither has a label to repeat', () => {

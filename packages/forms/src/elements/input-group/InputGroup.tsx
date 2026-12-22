@@ -44,18 +44,42 @@ export const InputGroup = React.forwardRef<HTMLDivElement, IInputGroupProps>(
     const isRepeatingParentLabel =
       labelId !== undefined &&
       labelId === parentContext?.labelId &&
-      other['aria-labelledby'] === undefined;
+      other['aria-labelledby'] === undefined &&
+      other.role === undefined;
+    const defaultRole = isRepeatingParentLabel ? undefined : 'group';
+    const defaultLabelledBy = isRepeatingParentLabel ? undefined : labelId;
+
+    /*
+     * Nested groups compare against the label this group actually renders, not the Field
+     * label. A group whose role can't carry a name (`none`, `presentation` or no role) names
+     * nothing, so it publishes no label. A group that left out its semantics passes its
+     * parent's label on, so groups nested deeper don't repeat it either.
+     */
+    const renderedRole = 'role' in other ? other.role : defaultRole;
+    const renderedLabelledBy =
+      'aria-labelledby' in other ? other['aria-labelledby'] : defaultLabelledBy;
+    let publishedLabelId: string | undefined;
+
+    if (isRepeatingParentLabel) {
+      publishedLabelId = parentContext?.labelId;
+    } else if (
+      renderedRole !== undefined &&
+      renderedRole !== 'none' &&
+      renderedRole !== 'presentation'
+    ) {
+      publishedLabelId = renderedLabelledBy;
+    }
 
     const contextValue = useMemo(
-      () => ({ isCompact, isUnified, labelId, registerValidation }),
-      [isCompact, isUnified, labelId, registerValidation]
+      () => ({ isCompact, isUnified, labelId: publishedLabelId, registerValidation }),
+      [isCompact, isUnified, publishedLabelId, registerValidation]
     );
 
     return (
       <InputGroupContext.Provider value={contextValue}>
         <StyledInputGroup
-          role={isRepeatingParentLabel ? undefined : 'group'}
-          aria-labelledby={isRepeatingParentLabel ? undefined : labelId}
+          role={defaultRole}
+          aria-labelledby={defaultLabelledBy}
           ref={ref}
           $isCompact={isCompact}
           $isUnified={isUnified}
