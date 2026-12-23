@@ -9,7 +9,7 @@ import React from 'react';
 import { render, fireEvent, renderRtl } from 'garden-test-utils';
 import { IconButton } from '@zendeskgarden/react-buttons';
 import { DEFAULT_THEME, getColor } from '@zendeskgarden/react-theming';
-import { Field, Input, InputGroup, Textarea } from '../..';
+import { ClearableInput, Field, Input, InputGroup, Textarea } from '../..';
 
 describe('InputGroup', () => {
   it('always renders role="group"', () => {
@@ -309,7 +309,7 @@ describe('InputGroup', () => {
       expect(getByTestId('input-group')).toHaveStyleRule('border-color', defaultBorderColor);
     });
 
-    it('applies nested Input validation only to the nearest unified group', () => {
+    it('does not apply nested Input validation to a classic (non-unified) ancestor group', () => {
       const { getByTestId } = render(
         <InputGroup data-test-id="outer">
           <InputGroup isUnified data-test-id="inner">
@@ -320,6 +320,19 @@ describe('InputGroup', () => {
 
       expect(getByTestId('inner')).toHaveStyleRule('border-color', errorColor);
       expect(getByTestId('outer')).not.toHaveStyleRule('border-color', errorColor);
+    });
+
+    it('bubbles nested Input validation through an ancestor unified group, for a composed control with its own internal InputGroup', () => {
+      const { getByTestId } = render(
+        <InputGroup isUnified data-test-id="outer">
+          <InputGroup isUnified data-test-id="inner">
+            <Input aria-label="Input" validation="error" />
+          </InputGroup>
+        </InputGroup>
+      );
+
+      expect(getByTestId('inner')).toHaveStyleRule('border-color', errorColor);
+      expect(getByTestId('outer')).toHaveStyleRule('border-color', errorColor);
     });
 
     /* mirrors the useText warning specs in react-theming: save/restore NODE_ENV + console.warn */
@@ -487,6 +500,204 @@ describe('InputGroup', () => {
       expect(inputGroupElement).toHaveStyleRule('border-bottom-right-radius', '0', {
         modifier: '&>*:last-child:not(:first-child)'
       });
+    });
+  });
+
+  describe('nested groups', () => {
+    it("drops a nested group's role and aria-labelledby when it shares its parent's Field label", () => {
+      const { getAllByRole, getByTestId } = render(
+        <Field>
+          <Field.Label>Departure date</Field.Label>
+          <InputGroup isUnified data-test-id="outer">
+            <InputGroup isUnified data-test-id="inner">
+              <Input />
+            </InputGroup>
+          </InputGroup>
+        </Field>
+      );
+      const groups = getAllByRole('group');
+
+      expect(groups).toHaveLength(1);
+      expect(groups[0]).toBe(getByTestId('outer'));
+      expect(groups[0]).toHaveAccessibleName('Departure date');
+      expect(getByTestId('inner')).not.toHaveAttribute('role');
+      expect(getByTestId('inner')).not.toHaveAttribute('aria-labelledby');
+    });
+
+    it('renders a single labelled group for a ClearableInput inside a unified InputGroup', () => {
+      const { getAllByRole, getByRole } = render(
+        <Field>
+          <Field.Label>Search</Field.Label>
+          <InputGroup isUnified>
+            <ClearableInput defaultValue="text" />
+            <IconButton aria-label="Go">
+              <svg />
+            </IconButton>
+          </InputGroup>
+        </Field>
+      );
+      const groups = getAllByRole('group');
+
+      expect(groups).toHaveLength(1);
+      expect(groups[0]).toHaveAccessibleName('Search');
+      expect(groups[0]).toContainElement(getByRole('textbox'));
+      expect(groups[0]).toContainElement(getByRole('button', { name: 'Clear' }));
+    });
+
+    it('keeps a nested group labelled by its own Field', () => {
+      const { getByTestId } = render(
+        <Field>
+          <Field.Label>Trip</Field.Label>
+          <InputGroup data-test-id="outer">
+            <Field>
+              <Field.Label>Departure date</Field.Label>
+              <InputGroup data-test-id="inner">
+                <Input />
+              </InputGroup>
+            </Field>
+          </InputGroup>
+        </Field>
+      );
+
+      expect(getByTestId('outer')).toHaveAttribute('role', 'group');
+      expect(getByTestId('outer')).toHaveAccessibleName('Trip');
+      expect(getByTestId('inner')).toHaveAttribute('role', 'group');
+      expect(getByTestId('inner')).toHaveAccessibleName('Departure date');
+    });
+
+    it('keeps a nested group named with its own aria-label', () => {
+      const { getByTestId } = render(
+        <Field>
+          <Field.Label>Price</Field.Label>
+          <InputGroup data-test-id="outer">
+            <InputGroup data-test-id="inner" aria-label="Minimum">
+              <Input />
+            </InputGroup>
+          </InputGroup>
+        </Field>
+      );
+
+      expect(getByTestId('inner')).toHaveAttribute('role', 'group');
+      expect(getByTestId('inner')).toHaveAccessibleName('Minimum');
+    });
+
+    it('keeps a nested group named with its own aria-labelledby', () => {
+      const { getByTestId } = render(
+        <Field>
+          <Field.Label>Price</Field.Label>
+          <span id="minimum-label">Minimum</span>
+          <InputGroup data-test-id="outer">
+            <InputGroup data-test-id="inner" aria-labelledby="minimum-label">
+              <Input />
+            </InputGroup>
+          </InputGroup>
+        </Field>
+      );
+
+      expect(getByTestId('inner')).toHaveAttribute('role', 'group');
+      expect(getByTestId('inner')).toHaveAccessibleName('Minimum');
+    });
+
+    it("keeps a nested group's explicit role", () => {
+      const { getByTestId } = render(
+        <Field>
+          <Field.Label>Price</Field.Label>
+          <InputGroup data-test-id="outer">
+            {/* eslint-disable-next-line jsx-a11y/prefer-tag-over-role */}
+            <InputGroup data-test-id="inner" role="group">
+              <Input />
+            </InputGroup>
+          </InputGroup>
+        </Field>
+      );
+
+      expect(getByTestId('inner')).toHaveAttribute('role', 'group');
+      expect(getByTestId('inner')).toHaveAccessibleName('Price');
+    });
+
+    it('keeps a Field-labelled nested group inside a parent named by its own aria-labelledby', () => {
+      const { getByTestId } = render(
+        <Field>
+          <Field.Label>Departure date</Field.Label>
+          <span id="trip-label">Trip</span>
+          <InputGroup data-test-id="outer" aria-labelledby="trip-label">
+            <InputGroup data-test-id="inner">
+              <Input />
+            </InputGroup>
+          </InputGroup>
+        </Field>
+      );
+
+      expect(getByTestId('outer')).toHaveAttribute('role', 'group');
+      expect(getByTestId('outer')).toHaveAccessibleName('Trip');
+      expect(getByTestId('inner')).toHaveAttribute('role', 'group');
+      expect(getByTestId('inner')).toHaveAccessibleName('Departure date');
+    });
+
+    it.each(['none', 'presentation'])(
+      'keeps a Field-labelled nested group inside a parent with role="%s"',
+      role => {
+        const { getByTestId } = render(
+          <Field>
+            <Field.Label>Departure date</Field.Label>
+            <InputGroup data-test-id="outer" role={role}>
+              <InputGroup data-test-id="inner">
+                <Input />
+              </InputGroup>
+            </InputGroup>
+          </Field>
+        );
+
+        expect(getByTestId('inner')).toHaveAttribute('role', 'group');
+        expect(getByTestId('inner')).toHaveAccessibleName('Departure date');
+      }
+    );
+
+    it('keeps a Field-labelled nested group inside a parent whose role is overridden with undefined', () => {
+      const { getByTestId } = render(
+        <Field>
+          <Field.Label>Departure date</Field.Label>
+          <InputGroup data-test-id="outer" role={undefined}>
+            <InputGroup data-test-id="inner">
+              <Input />
+            </InputGroup>
+          </InputGroup>
+        </Field>
+      );
+
+      expect(getByTestId('outer')).not.toHaveAttribute('role');
+      expect(getByTestId('inner')).toHaveAttribute('role', 'group');
+      expect(getByTestId('inner')).toHaveAccessibleName('Departure date');
+    });
+
+    it('keeps the role of nested groups outside a Field, since neither has a label to repeat', () => {
+      const { getByTestId } = render(
+        <InputGroup data-test-id="outer">
+          <InputGroup data-test-id="inner">
+            <Input aria-label="Price" />
+          </InputGroup>
+        </InputGroup>
+      );
+
+      expect(getByTestId('outer')).toHaveAttribute('role', 'group');
+      expect(getByTestId('inner')).toHaveAttribute('role', 'group');
+    });
+
+    it('keeps a Field-labelled nested group inside a parent named only by a string', () => {
+      const { getByTestId } = render(
+        <Field>
+          <Field.Label>Departure date</Field.Label>
+          <InputGroup data-test-id="outer" aria-label="Departure date">
+            <InputGroup data-test-id="inner">
+              <Input />
+            </InputGroup>
+          </InputGroup>
+        </Field>
+      );
+
+      // No shared label id to compare, so the nested group keeps its own semantics.
+      expect(getByTestId('inner')).toHaveAttribute('role', 'group');
+      expect(getByTestId('inner')).toHaveAccessibleName('Departure date');
     });
   });
 });

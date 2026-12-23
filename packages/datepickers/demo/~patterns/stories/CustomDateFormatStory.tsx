@@ -8,16 +8,11 @@
 import React, { useState } from 'react';
 import { StoryFn } from '@storybook/react-vite';
 import { DatePicker } from '@zendeskgarden/react-datepickers';
-import { Field, Input } from '@zendeskgarden/react-forms';
+import { ClearableInput, Field } from '@zendeskgarden/react-forms';
 
 const DATE_PATTERN = /^(?<day>\d{2})\.(?<month>\d{2})\.(?<year>\d{4})$/u;
 
-/**
- * formatDate and customParseDate are a matched pair: formatDate controls how
- * the committed value is displayed, and customParseDate controls how typed
- * text is read back into a Date. They must agree on the same shape, or typed
- * input stops parsing once the field reformats to the committed value.
- */
+/** Must agree with `customParseDate`'s shape, or typed input stops parsing once the field reformats. */
 const formatDate = (date: Date) => {
   const day = String(date.getDate()).padStart(2, '0');
   const month = String(date.getMonth() + 1).padStart(2, '0');
@@ -45,12 +40,13 @@ export const CustomDateFormatStory: StoryFn = () => {
       <Field.Label>Select a date</Field.Label>
       <Field.Hint>Expects DD.MM.YYYY, e.g. 25.12.2026</Field.Hint>
       <DatePicker
+        hasTrigger
         value={value}
         onChange={setValue}
         formatDate={formatDate}
         customParseDate={customParseDate}
       >
-        <Input />
+        <ClearableInput />
       </DatePicker>
     </Field>
   );

@@ -475,6 +475,30 @@ describe('StyledInputGroup', () => {
           });
         }
       );
+
+      it.each(['success', 'warning', 'error'] as const)(
+        'exposes a z-index for a joining group to apply when $validation is %s, so its colored border can sit above an abutting sibling',
+        validation => {
+          const { container } = render(<StyledInputGroup $isUnified $validation={validation} />);
+
+          expect(container.firstChild).toHaveStyleRule('--zd-input-group-validation-z-index', '1');
+        }
+      );
+
+      it('does not expose a validated z-index without $validation', () => {
+        const { container } = render(<StyledInputGroup $isUnified />);
+
+        expect(container.firstChild).not.toHaveStyleRule(
+          '--zd-input-group-validation-z-index',
+          expect.any(String)
+        );
+      });
+
+      it('does not apply the validated z-index itself, leaving the stacking order of a standalone group unchanged', () => {
+        const { container } = render(<StyledInputGroup $isUnified $validation="error" />);
+
+        expect(container.firstChild).toHaveStyleRule('z-index', '0');
+      });
     });
 
     describe('disabled', () => {
