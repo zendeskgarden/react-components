@@ -72,6 +72,23 @@ describe('Button', () => {
     });
   });
 
+  describe('`isPill`', () => {
+    it.each([
+      ['unset', undefined],
+      ['true', true]
+    ] as const)('renders pill border radius when %s', (_, isPill) => {
+      const { getByRole } = render(<Button isPill={isPill} />);
+
+      expect(getByRole('button')).toHaveStyleRule('border-radius', DEFAULT_THEME.borderRadii.full);
+    });
+
+    it('renders rounded rectangle border radius when false', () => {
+      const { getByRole } = render(<Button isPill={false} />);
+
+      expect(getByRole('button')).toHaveStyleRule('border-radius', DEFAULT_THEME.borderRadii.md);
+    });
+  });
+
   describe('Sizes', () => {
     it('renders small styling if provided', () => {
       const { container } = render(<Button size="small" />);
