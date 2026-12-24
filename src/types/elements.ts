@@ -653,6 +653,13 @@ export interface IOptGroupProps extends Omit<LiHTMLAttributes<HTMLLIElement>, 'c
   legend?: string;
 }
 export interface IComboboxTagProps extends Omit<ITagProps, 'isRound' | 'size'> {
+  /**
+   * Renders the tag as a pill. Unlike a standalone tag, a combobox tag is
+   * square by default.
+   *
+   * @default false
+   */
+  isPill?: boolean;
   /** @ignore Associates this tag with the given option (internal only) */
   option: IOption;
   /** Sets the `aria-label` and tooltip for the remove icon */
