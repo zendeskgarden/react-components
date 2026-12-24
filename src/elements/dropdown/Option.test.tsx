@@ -40,7 +40,7 @@ const TestOption = forwardRef<HTMLLIElement, ITestOptionProps>(
 
 TestOption.displayName = 'TestOption';
 
-describe('Option', () => {
+describe('Combobox.Option', () => {
   it('throws if rendered outside of a Combobox component', () => {
     const originalError = console.error;
 

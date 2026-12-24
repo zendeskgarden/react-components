@@ -296,7 +296,7 @@ describe('Menu', () => {
     expect(gap('group')).toBe('2px');
   });
 
-  describe('Item', () => {
+  describe('Menu.Item', () => {
     it('renders with icon', async () => {
       const { getByTestId } = render(
         <TestMenu defaultExpanded>
@@ -506,7 +506,7 @@ describe('Menu', () => {
     });
   });
 
-  describe('ItemGroup', () => {
+  describe('Menu.ItemGroup', () => {
     it('renders with legend', async () => {
       const { getByText } = render(
         <TestMenu defaultExpanded>
@@ -666,7 +666,7 @@ describe('Menu', () => {
    * hooked up correctly and in the correct places, rather
    * than exhaustive functional tests
    */
-  describe('Separator', () => {
+  describe('Menu.Separator', () => {
     it('has horizontal margin', async () => {
       const { getByTestId } = render(
         <TestMenu defaultExpanded>

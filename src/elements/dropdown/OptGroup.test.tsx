@@ -31,7 +31,7 @@ const TestOptGroup = forwardRef<HTMLLIElement, ITestOptGroupProps>(
 
 TestOptGroup.displayName = 'TestOptGroup';
 
-describe('OptGroup', () => {
+describe('Combobox.OptGroup', () => {
   it('throws if rendered outside of a Combobox component', () => {
     const originalError = console.error;
 
