@@ -249,12 +249,12 @@ these components:
 
 #### Combobox
 
-- `Tag` and `ITagProps` from `react-dropdowns` have no v10 export. `Combobox`
-  renders the tags internally; customize them with the `tagProps` of a
-  `Combobox.Option`, use `Tag.Avatar` in `tagProps.children`, and type them with
-  `NonNullable<IOptionProps['tagProps']>`. Unmigrated `Tag` and `ITagProps`
-  imports still compile because they resolve to the standalone tags exports:
-  `Tag.Avatar` keeps working, but `ITagProps` is a different type.
+- `Tag` and `ITagProps` from `react-dropdowns` have no combobox-specific export
+  in v10. `Combobox` renders the tags internally; customize them with the
+  `tagProps` of a `Combobox.Option`, use `Tag.Avatar` in `tagProps.children`,
+  and type them with `NonNullable<IOptionProps['tagProps']>`. Unmigrated `Tag`
+  and `ITagProps` imports still compile because they resolve to the standalone
+  tags exports: `Tag.Avatar` keeps working, but `ITagProps` is a different type.
 - The tag inside a multiselect `Combobox` renders
   `data-garden-id="dropdowns.combobox.tag"` instead of `tags.tag_view`. The
   standalone `Tag` keeps `tags.tag_view`. Update selectors and
