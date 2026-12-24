@@ -151,7 +151,7 @@
   "packageManager": "pnpm@10.34.9",
   "pnpm": {
     "overrides": {
-      "cacache>tar": "7.5.22",
+      "cacache>tar": "8.0.2",
       "jsdom>undici": "7.30.2",
       "lerna>tar": "7.5.22"
     }
