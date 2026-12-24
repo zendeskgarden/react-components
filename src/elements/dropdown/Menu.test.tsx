@@ -710,7 +710,7 @@ describe('Menu', () => {
     });
 
     it('closes menu on item click', async () => {
-      const { queryByTestId, getByTestId, getByRole } = render(
+      const { getByTestId, getByRole, queryByRole } = render(
         <TestMenu>
           <Menu.Item value="Flower" data-test-id="item-01" />
           <Menu.Item value="Cactus" />
@@ -726,13 +726,15 @@ describe('Menu', () => {
 
       const item = getByTestId('item-01')!;
 
-      expect(item).not.toBeNull();
+      expect(button).toHaveAttribute('aria-expanded', 'true');
+      expect(queryByRole('menuitem', { name: 'Flower' })).toBe(item);
 
       await act(async () => {
         await user.click(item);
       });
 
-      expect(queryByTestId('item')).toBeNull();
+      expect(button).toHaveAttribute('aria-expanded', 'false');
+      expect(queryByRole('menuitem', { name: 'Flower' })).toBeNull();
     });
 
     it('correctly selects checkbox item', async () => {
