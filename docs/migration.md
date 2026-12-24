@@ -82,12 +82,11 @@ v9 packages if they are on the latest v9 release. Wrap the app in the v10
 - Components must render inside a `ThemeProvider`, as required since v9. In
   development, a component that renders without one now throws an error instead
   of silently applying the default theme.
-- `componentStyles`, `mediaQuery`, `menuStyles`, `retrieveComponentStyles`,
-  `useDocument` and `useWindow` take the theme as `IGardenTheme` (or
-  `Partial<IGardenTheme>`) instead of styled-components' `DefaultTheme`. A
-  project on styled-components 6 that does not augment `DefaultTheme` and
-  passes `props.theme` must cast it (`props.theme as IGardenTheme`), or keep
-  augmenting `DefaultTheme` as before.
+- `componentStyles`, `mediaQuery`, `menuStyles`, `useDocument` and `useWindow`
+  take the theme as `IGardenTheme` (or `Partial<IGardenTheme>`) instead of
+  styled-components' `DefaultTheme`. A project on styled-components 6 that does
+  not augment `DefaultTheme` and passes `props.theme` must cast it
+  (`props.theme as IGardenTheme`), or keep augmenting `DefaultTheme` as before.
 
 #### Typing the theme in your project
 
@@ -167,6 +166,27 @@ are still exported, so you can type the sub-properties.
 
 The deprecated Chrome subcomponents (`FooterItem`, `HeaderItem`, `NavItem` and
 the others) are removed with the rest of Chrome. See [Chrome](#chrome).
+
+`retrieveComponentStyles` is removed (deprecated since v9). Use
+`componentStyles`, which reads the component ID from the `componentId` prop or
+from `data-garden-id` instead of taking it as the first argument:
+
+```tsx
+// Before
+const StyledBox = styled.div`
+  ${props => retrieveComponentStyles('custom.box', props)};
+`;
+
+// After
+const StyledBox = styled.div`
+  ${props => componentStyles({ ...props, componentId: 'custom.box' })};
+`;
+```
+
+If the styled component receives a `data-garden-id` prop, interpolate
+`componentStyles` directly (`${componentStyles}`). Unlike
+`retrieveComponentStyles`, `componentStyles` needs the full `IGardenTheme`. See
+[Typing the theme in your project](#typing-the-theme-in-your-project).
 
 #### Renamed exports
 

@@ -101,7 +101,7 @@ import {
   getColor,
   focusStyles,
   mediaQuery,
-  retrieveComponentStyles,
+  componentStyles,
   useText,
   useToast,
   type IButtonProps,
@@ -124,7 +124,7 @@ export const media: string = mediaQuery('up', 'md', theme);
 
 const Box = styled.div\`
   \${p => focusStyles({ theme: p.theme })};
-  \${p => retrieveComponentStyles('custom.box', p)};
+  \${p => componentStyles({ ...p, componentId: 'custom.box' })};
   color: \${p => getColor({ theme: p.theme, variable: 'foreground.default' })};
   \${css\`
     margin: 0;
