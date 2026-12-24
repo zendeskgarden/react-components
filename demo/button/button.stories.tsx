@@ -24,6 +24,7 @@ export const Example: StoryObj<typeof ButtonStory> = {
   name: 'Button',
   args: {
     children: 'Text',
+    isPill: true,
     hasStartIcon: false,
     hasEndIcon: false
   },

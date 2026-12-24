@@ -25,7 +25,8 @@ export const Example: StoryObj<typeof ChevronButton> = {
   },
   name: 'ChevronButton',
   args: {
-    'aria-label': 'Label'
+    'aria-label': 'Label',
+    isPill: true
   },
   argTypes: { disabled: { control: 'boolean' } }
 };

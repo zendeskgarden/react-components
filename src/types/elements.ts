@@ -173,7 +173,12 @@ export interface IButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   isBasic?: boolean;
   /** Applies link (anchor) button styling */
   isLink?: boolean;
-  /** Applies pill button styling */
+  /**
+   * Applies pill button styling, which is the default. Pass `false` for
+   * rounded rectangle corners.
+   *
+   * @default true
+   */
   isPill?: boolean;
   /** Applies inset `box-shadow` styling on focus */
   focusInset?: boolean;
