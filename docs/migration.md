@@ -115,10 +115,11 @@ its own consumers' projects. Cast the theme where you read it instead
 
 #### Removed exports
 
-v10 removes these standalone subcomponent exports (most were deprecated in v9).
-Replace each one with the sub-property of its parent component, imported from
-`@zendeskgarden/react-components`. Some names existed in more than one v9
-package, so check the package to find the right replacement.
+v10 removes these standalone subcomponent exports and the subcomponents attached
+to them (most were deprecated in v9). Replace each one with the sub-property of
+its parent component, imported from `@zendeskgarden/react-components`. Some
+names existed in more than one v9 package, so check the package to find the
+right replacement.
 
 ```tsx
 // Before
@@ -177,14 +178,15 @@ the others) are removed with the rest of Chrome. See [Chrome](#chrome).
 
 #### Renamed exports
 
-Some names existed in more than one v9 package. The single package exports each
-name once, so these exports have a new name:
+Most of these names existed in more than one v9 package, and the single package
+exports each name once. `IItemProps` and `IItemGroupProps` were renamed to match
+`Menu.Item` and `Menu.ItemGroup`:
 
 | v9 import                                | v10 name                | Note                                                               |
 | ---------------------------------------- | ----------------------- | ------------------------------------------------------------------ |
 | `Field` from `react-dropdowns`           | `ComboboxField`         | `Field` is the forms field wrapper.                                |
-| `IItemGroupProps` from `react-dropdowns` | `IMenuItemGroupProps`   |                                                                    |
-| `IItemProps` from `react-dropdowns`      | `IMenuItemProps`        |                                                                    |
+| `IItemGroupProps` from `react-dropdowns` | `IMenuItemGroupProps`   | Matches `Menu.ItemGroup`.                                          |
+| `IItemProps` from `react-dropdowns`      | `IMenuItemProps`        | Matches `Menu.Item`.                                               |
 | `ILabelProps` from `react-dropdowns`     | `IComboboxLabelProps`   | `ILabelProps` is the forms label prop type.                        |
 | `IMessageProps` from `react-dropdowns`   | `IComboboxMessageProps` | `IMessageProps` is the forms message prop type.                    |
 | `IRowProps` from `react-grid`            | `IGridRowProps`         |                                                                    |
