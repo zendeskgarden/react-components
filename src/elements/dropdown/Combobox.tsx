@@ -11,7 +11,6 @@ import PropTypes from 'prop-types';
 import {
   HTMLAttributes,
   InputHTMLAttributes,
-  LabelHTMLAttributes,
   RefObject,
   forwardRef,
   useEffect,
@@ -21,11 +20,12 @@ import {
 } from 'react';
 
 import { ComboboxProvider } from '../../context/dropdown/ComboboxContext';
-import { useFieldContext } from '../../hooks/dropdown/useFieldContext';
+import { useFieldContext } from '../../hooks/form/useFieldContext';
 import { useGardenTheme } from '../../theming/utils/useGardenTheme';
 import { useText } from '../../theming/utils/useText';
 import { useWindow } from '../../theming/utils/useWindow';
 import { IComboboxProps, IOptionProps, VALIDATION } from '../../types/elements';
+import { isInvalid } from '../../utils/form/isInvalid';
 import { StyledCombobox } from '../../views/dropdown/StyledCombobox';
 import { StyledContainer } from '../../views/dropdown/StyledContainer';
 import { StyledInput } from '../../views/dropdown/StyledInput';
@@ -76,22 +76,18 @@ export const Combobox = forwardRef<HTMLDivElement, IComboboxProps>(
       selectionValue,
       startIcon,
       validation,
+      'aria-label': ariaLabel,
+      'aria-labelledby': ariaLabelledBy,
       ...props
     },
     ref
   ) => {
-    const {
-      hasHint,
-      hasMessage,
-      labelProps,
-      setLabelProps,
-      hintProps,
-      setHintProps,
-      messageProps,
-      setMessageProps
-    } = useFieldContext();
+    const fieldContext = useFieldContext();
+    const hasHint = fieldContext?.hasHint;
+    const hasMessage = fieldContext?.hasMessage;
+    const isLabelHovered = fieldContext?.isLabelHovered ?? false;
+    const setComboboxGetters = fieldContext?.setComboboxGetters;
     const [isInputHidden, setIsInputHidden] = useState(true);
-    const [isLabelHovered, setIsLabelHovered] = useState(false);
     const [isTagGroupExpanded, setIsTagGroupExpanded] = useState(false);
     const [optionTagProps, setOptionTagProps] = useState<Record<string, IOptionProps['tagProps']>>(
       {}
@@ -110,6 +106,10 @@ export const Combobox = forwardRef<HTMLDivElement, IComboboxProps>(
     const inputRef = useRef<HTMLInputElement>(null);
     const listboxRef = useRef<HTMLUListElement>(null);
     const blurTimeoutRef = useRef<ReturnType<typeof setTimeout>>(undefined);
+    const hasWarnedRef = useRef(false);
+    const hasIdWarnedRef = useRef(false);
+    const customIdPrefix = props.id ?? fieldContext?.fieldId;
+    const initialIdPrefixRef = useRef(customIdPrefix);
     /* istanbul ignore next */
     const theme = useGardenTheme();
     const environment = useWindow(theme);
@@ -129,7 +129,7 @@ export const Combobox = forwardRef<HTMLDivElement, IComboboxProps>(
       removeSelection,
       selection
     } = useCombobox({
-      idPrefix: props.id,
+      idPrefix: props.id ?? fieldContext?.idPrefix,
       triggerRef: triggerRef as RefObject<HTMLElement>,
       inputRef: inputRef as RefObject<HTMLInputElement>,
       listboxRef: listboxRef as RefObject<HTMLElement>,
@@ -177,6 +177,27 @@ export const Combobox = forwardRef<HTMLDivElement, IComboboxProps>(
       'listboxAriaLabel',
       'Options'
     );
+    /*
+     * The name goes on the focusable `role="combobox"` element. `inputProps`
+     * naming wins as a pair over root naming; inside a `Field`, fall back to
+     * the label id unless `aria-label` is set without a `Field.Label`.
+     */
+    const {
+      'aria-label': inputAriaLabel,
+      'aria-labelledby': inputAriaLabelledBy,
+      ...restInputProps
+    } = _inputProps ?? {};
+    const hasInputName = inputAriaLabel !== undefined || inputAriaLabelledBy !== undefined;
+    const chosenLabel = hasInputName ? inputAriaLabel : ariaLabel;
+    const chosenLabelledBy = hasInputName ? inputAriaLabelledBy : ariaLabelledBy;
+    const nameProps = {
+      'aria-label': chosenLabel,
+      'aria-labelledby':
+        chosenLabelledBy ??
+        (fieldContext && (chosenLabel === undefined || fieldContext.hasLabel)
+          ? getLabelProps().id
+          : undefined)
+    };
     const triggerProps = getTriggerProps({
       onFocus: () => {
         if (!isDisabled) {
@@ -224,12 +245,26 @@ export const Combobox = forwardRef<HTMLDivElement, IComboboxProps>(
       }
     }) as HTMLAttributes<HTMLDivElement>;
 
+    // The container only describes the editable input. Use its retained IDs for the trigger.
+    const descriptionIds = [];
+
+    if (!isEditable && hasHint) {
+      descriptionIds.push(getHintProps().id);
+    }
+
+    if (!isEditable && hasMessage) {
+      descriptionIds.push(getMessageProps().id);
+    }
+
+    const triggerDescription = descriptionIds.join(' ') || undefined;
+    const invalid = isInvalid(validation);
     const inputProps = {
-      'aria-invalid': validation === 'error' || validation === 'warning',
+      'aria-invalid': isEditable ? invalid : undefined,
       hidden: isInputHidden,
       placeholder,
       ...(getInputProps({
-        ...(_inputProps as IUseComboboxReturnValue['getInputProps'])
+        ...(restInputProps as IUseComboboxReturnValue['getInputProps']),
+        ...(isEditable ? nameProps : undefined)
       }) as InputHTMLAttributes<HTMLInputElement>)
     };
     const listboxProps = getListboxProps({
@@ -242,40 +277,70 @@ export const Combobox = forwardRef<HTMLDivElement, IComboboxProps>(
     }, []);
 
     useEffect(() => {
-      // context callback
-      if (!labelProps) {
-        const _labelProps = getLabelProps({
-          onMouseEnter: () => setIsLabelHovered(true),
-          onMouseLeave: () => setIsLabelHovered(false)
-        }) as LabelHTMLAttributes<HTMLLabelElement>;
-
-        setLabelProps(_labelProps);
+      if (!setComboboxGetters) {
+        return undefined;
       }
 
-      return () => labelProps && setLabelProps(undefined);
-    }, [getLabelProps, labelProps, setLabelProps]);
+      setComboboxGetters({ getLabelProps, getHintProps, getMessageProps });
+
+      return () => setComboboxGetters(undefined);
+    }, [getLabelProps, getHintProps, getMessageProps, setComboboxGetters]);
 
     useEffect(() => {
-      // context callback
-      if (!hintProps) {
-        const _hintProps = getHintProps() as HTMLAttributes<HTMLDivElement>;
-
-        setHintProps(_hintProps);
+      if (process.env.NODE_ENV !== 'development' || hasWarnedRef.current) {
+        return;
       }
 
-      return () => hintProps && setHintProps(undefined);
-    }, [getHintProps, hintProps, setHintProps]);
+      const element = isEditable ? inputRef.current : triggerRef.current;
+
+      if (!element) {
+        return;
+      }
+
+      /*
+       * axe skips the name check on a `role="combobox"` element that contains
+       * an `<input>`. The `Field` prefix covers `<Combobox id>` in a labelled
+       * `Field`, where the label switches to the combobox prefix only after
+       * the getters register.
+       */
+      const ids = (element.getAttribute('aria-labelledby') ?? '').split(/\s+/u).filter(Boolean);
+
+      if (fieldContext && chosenLabelledBy === undefined) {
+        ids.push(`${fieldContext.idPrefix}--label`);
+      }
+
+      const hasName =
+        !!element.getAttribute('aria-label')?.trim() ||
+        ids.some(id => {
+          const target = element.ownerDocument.getElementById(id);
+
+          return !!(target?.textContent?.trim() || target?.getAttribute('aria-label')?.trim());
+        });
+
+      if (!hasName) {
+        hasWarnedRef.current = true;
+        // eslint-disable-next-line no-console
+        console.warn(
+          'Warning: <Combobox> has no accessible name. Render a <Field.Label> (it can be `hidden`) or pass `aria-label` or `aria-labelledby`.'
+        );
+      }
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [isEditable]);
 
     useEffect(() => {
-      // context callback
-      if (!messageProps) {
-        const _messageProps = getMessageProps() as HTMLAttributes<HTMLDivElement>;
-
-        setMessageProps(_messageProps);
+      if (process.env.NODE_ENV !== 'development' || hasIdWarnedRef.current) {
+        return;
       }
 
-      return () => messageProps && setMessageProps(undefined);
-    }, [getMessageProps, messageProps, setMessageProps]);
+      // `useCombobox` freezes its ids on the first render.
+      if (customIdPrefix !== initialIdPrefixRef.current) {
+        hasIdWarnedRef.current = true;
+        // eslint-disable-next-line no-console
+        console.warn(
+          "Warning: <Combobox> id changed after mount. The combobox keeps the ids from its first render, so they no longer match and can duplicate another combobox's ids. Keep the `id` on <Field> and <Combobox> stable, or omit it."
+        );
+      }
+    }, [customIdPrefix]);
 
     // Derive a stable primitive from selection so the effect only fires when values actually change,
     // not when the selection object/array reference changes on re-render.
@@ -318,7 +383,10 @@ export const Combobox = forwardRef<HTMLDivElement, IComboboxProps>(
             $maxHeight={maxHeight}
             $focusInset={focusInset}
             $validation={validation}
+            aria-describedby={triggerDescription}
+            aria-invalid={isEditable ? undefined : invalid}
             {...triggerProps}
+            {...(isEditable ? undefined : nameProps)}
             data-garden-id={COMPONENT_IDS['dropdowns.combobox.trigger']}
             data-garden-version={PACKAGE_VERSION}
           >
