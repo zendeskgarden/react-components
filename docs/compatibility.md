@@ -38,10 +38,10 @@ CI goes one step further with `pnpm check:consumers`. It installs the packed
 package in sample consumer projects and type-checks them with several
 TypeScript versions, under `skipLibCheck: false`, across the `node10`,
 `node16`, `nodenext`, and `bundler` module resolutions, in both ESM and
-CommonJS. It fails on any error inside the package's own types. Because it
-installs packages from the npm registry, it needs network access and takes a
-while. After changing exported types, run it locally (packing into `.cache`
-keeps tarballs out of the repo root):
+CommonJS. It fails on any error inside the package's own types or in the sample
+consumer code. Because it installs packages from the npm registry, it needs
+network access and takes a while. After changing exported types, run it locally
+(packing into `.cache` keeps tarballs out of the repo root):
 
 ```sh
 pnpm build && pnpm pack --pack-destination .cache && pnpm check:consumers .cache/zendeskgarden-react-components-*.tgz

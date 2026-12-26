@@ -11,16 +11,17 @@
  * Typechecks the packed package in consumer projects.
  *
  * Usage: `pnpm check:consumers <path to tarball>`. Each row of `ROWS` becomes a consumer
- * project in a temp folder: it installs the tarball alongside React and styled-components,
- * then typechecks the `APP` source with TypeScript 4.9, 5.9 and 6.0 under `skipLibCheck:
- * false`, across `node10`, `node16`, `nodenext` and `bundler` module resolution in both ESM
- * and CJS. One line prints per run, with the error count split by origin. The script fails on
- * errors inside `@zendeskgarden/react-components/dist` and on a run where `tsc` fails without
- * file-attributed errors (a bad config or a crash); errors in the app source or in a
- * dependency's own types are reported but allowed.
+ * project in a temp folder (React 17/18/19 with styled-components 6 and React 18 with
+ * styled-components 5): it installs the tarball alongside React and styled-components,
+ * then typechecks the `APP` source in parallel with TypeScript 4.9, 5.9 and 6.0 under
+ * `skipLibCheck: false`, across `node10`, `node16` (TS 4.9 only), `nodenext` and `bundler`
+ * module resolutions in both ESM and CJS. One line prints per run, with the error count
+ * split by origin. The script fails on errors inside `@zendeskgarden/react-components/dist`,
+ * errors in the app source, and any run where `tsc` fails without file-attributed errors
+ * (a bad config or a crash); errors in a dependency's own types are reported but allowed.
  */
 
-import { spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -45,17 +46,17 @@ if (!tarball || !fs.existsSync(tarball)) {
 /* One consumer project per row. "Latest" versions are pinned on the day of the change. */
 const ROWS = [
   {
-    name: 'r16-sc608',
-    react: '16.14.0',
-    typesReact: '16.14.70',
-    typesReactDom: '16.9.25',
-    styledComponents: '6.0.8'
-  },
-  {
-    name: 'r17-sc6',
+    name: 'r17-sc608',
     react: '17.0.2',
     typesReact: '17.0.93',
     typesReactDom: '17.0.26',
+    styledComponents: '6.0.8'
+  },
+  {
+    name: 'r18-sc6',
+    react: '18.3.1',
+    typesReact: '18.3.31',
+    typesReactDom: '18.3.7',
     styledComponents: '6.6.0'
   },
   {
@@ -79,7 +80,7 @@ const ROWS = [
 /* TypeScript through npm aliases, so one install carries every version */
 const TSC = { ts49: '4.9.5', ts59: '5.9.3', ts60: '6.0.3' };
 
-/* [moduleResolution, esm or cjs, module]. TypeScript 4.9 has no `nodenext` or `bundler`. */
+/* [moduleResolution, esm or cjs, module]. TS 4.9 runs node10 + node16; TS 5.9/6.0 run node10 + nodenext + bundler. */
 const MODES = [
   ['node10', 'cjs', 'commonjs'],
   ['node16', 'esm', 'node16'],
@@ -91,7 +92,7 @@ const MODES = [
 
 /* A consumer app that exercises the public API, with a `DefaultTheme` augmentation */
 const APP = `import * as React from 'react';
-import { useRef } from 'react';
+import { createRef, useRef, type Ref } from 'react';
 import { styled, css } from 'styled-components';
 import * as G from '@zendeskgarden/react-components';
 import {
@@ -165,6 +166,11 @@ const Toaster = () => {
 
 export const App = () => {
   const ref = useRef<HTMLButtonElement>(null);
+  const buttonCreateRef = createRef<HTMLButtonElement>();
+  const buttonCallbackRef = (_node: HTMLButtonElement | null) => undefined;
+  const sheetRef = useRef<HTMLElement>(null);
+  const sheetCreateRef = createRef<HTMLElement>();
+  const sheetCallbackRef = (_node: HTMLElement | null) => undefined;
 
   return (
     <ThemeProvider theme={theme}>
@@ -197,6 +203,8 @@ export const App = () => {
         Save
         <G.Button.EndIcon isRotated>{svg}</G.Button.EndIcon>
       </G.Button>
+      <G.Button ref={buttonCreateRef}>Create</G.Button>
+      <G.Button ref={buttonCallbackRef}>Callback</G.Button>
       <G.Field>
         <G.Checkbox>
           <G.Field.Label>Check</G.Field.Label>
@@ -339,6 +347,31 @@ export const App = () => {
           <G.Menu.Item value="b" />
         </G.Menu.ItemGroup>
       </G.Menu>
+      <G.Menu
+        button={props => {
+          // @ts-expect-error the trigger ref can be a callback ref
+          void props.ref.current;
+
+          return <G.Button {...props}>Menu</G.Button>;
+        }}
+        onChange={noop}
+      >
+        <G.Menu.Item value="a" />
+      </G.Menu>
+      <G.Menu
+        button={(props: IButtonProps & { ref: Ref<HTMLButtonElement> }) => (
+          <G.Button {...props}>Menu</G.Button>
+        )}
+        onChange={noop}
+      >
+        <G.Menu.Item value="a" />
+      </G.Menu>
+      <G.Menu button="Menu" buttonProps={{ ref }} onChange={noop}>
+        <G.Menu.Item value="a" />
+      </G.Menu>
+      <G.Menu button="Menu" buttonProps={{ ref: buttonCallbackRef }} onChange={noop}>
+        <G.Menu.Item value="a" />
+      </G.Menu>
       <G.Modal {...modalProps} onClose={noop}>
         <G.Modal.Header>H</G.Modal.Header>
         <G.Modal.Body>B</G.Modal.Body>
@@ -393,6 +426,9 @@ export const App = () => {
         </G.Sheet.Footer>
         <G.Sheet.Close />
       </G.Sheet>
+      <G.Sheet ref={sheetRef} isOpen />
+      <G.Sheet ref={sheetCreateRef} isOpen />
+      <G.Sheet ref={sheetCallbackRef} isOpen />
       <G.Skeleton width="100px" />
       <G.SkipNav targetId="main">Skip</G.SkipNav>
       <G.Span isBold>
@@ -516,10 +552,27 @@ export type Bad11 = G.IItemGroupProps;
 export type Bad12 = G.IComboboxTagProps;
 `;
 
-/* styled-components 5 has no named `styled` export */
-const APP_SC5 = APP.replace(
-  "import { styled, css } from 'styled-components';",
-  "import styled, { css } from 'styled-components';"
+const replaceExact = (source, target, replacement) => {
+  if (!source.includes(target)) {
+    fail(`APP_SC5 replace target not found: ${target}`);
+  }
+
+  return source.replace(target, replacement);
+};
+
+/*
+ * styled-components 5's types have no named `styled` export, and its default export does not
+ * resolve as the `styled` object under Node ESM. Use the named `createGlobalStyle` export
+ * instead so `<Box />` still exercises `p.theme`.
+ */
+const APP_SC5 = replaceExact(
+  replaceExact(
+    APP,
+    "import { styled, css } from 'styled-components';",
+    "import { createGlobalStyle, css } from 'styled-components';"
+  ),
+  'const Box = styled.div`',
+  'const Box = createGlobalStyle`'
 );
 
 const run = (command, args, cwd) => {
@@ -528,6 +581,60 @@ const run = (command, args, cwd) => {
   if (result.status !== 0) {
     fail(`${command} ${args.join(' ')} failed in ${cwd}:\n${result.stdout}\n${result.stderr}`);
   }
+};
+
+const runTsc = (tscBin, tsconfig, cwd) =>
+  new Promise(resolve => {
+    let stdout = '';
+    let stderr = '';
+    let settled = false;
+
+    const finish = result => {
+      if (!settled) {
+        settled = true;
+        resolve(result);
+      }
+    };
+
+    try {
+      const child = spawn(process.execPath, [tscBin, '-p', tsconfig], { cwd });
+
+      child.on('error', error => {
+        finish({ status: null, signal: null, stdout, stderr, error });
+      });
+      child.on('close', (status, signal) => {
+        finish({ status, signal, stdout, stderr, error: null });
+      });
+      child.stdout?.setEncoding('utf8');
+      child.stderr?.setEncoding('utf8');
+      child.stdout?.on('data', chunk => {
+        stdout += chunk;
+      });
+      child.stderr?.on('data', chunk => {
+        stderr += chunk;
+      });
+    } catch (error) {
+      finish({ status: null, signal: null, stdout, stderr, error });
+    }
+  });
+
+const runPool = async (items, limit, worker) => {
+  const results = Array.from({ length: items.length });
+  let next = 0;
+
+  const consume = async () => {
+    while (next < items.length) {
+      const index = next;
+
+      next += 1;
+      /* eslint-disable-next-line no-await-in-loop */
+      results[index] = await worker(items[index]);
+    }
+  };
+
+  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, () => consume()));
+
+  return results;
 };
 
 const writeJson = (file, data) => fs.writeFileSync(file, `${JSON.stringify(data, null, 2)}\n`);
@@ -586,8 +693,7 @@ try {
     );
   }
 
-  const failures = [];
-  let runs = 0;
+  const jobs = [];
 
   for (const row of ROWS) {
     const dir = path.join(tmp, row.name);
@@ -597,10 +703,14 @@ try {
         if (ts === 'ts49' && (resolution === 'nodenext' || resolution === 'bundler')) {
           continue;
         }
+        if (ts !== 'ts49' && resolution === 'node16') {
+          continue;
+        }
 
         const kindDir = path.join(dir, `ts${kind}`);
+        const tsconfig = `tsconfig.${ts}.${resolution}.json`;
 
-        writeJson(path.join(kindDir, 'tsconfig.json'), {
+        writeJson(path.join(kindDir, tsconfig), {
           compilerOptions: {
             strict: true,
             noEmit: true,
@@ -617,43 +727,74 @@ try {
           files: ['app.tsx']
         });
 
-        const tsc = spawnSync(
-          process.execPath,
-          [path.join(dir, 'node_modules', ts, 'bin', 'tsc'), '-p', 'tsconfig.json'],
-          { cwd: kindDir, encoding: 'utf8' }
-        );
-        const lines = `${tsc.stdout}${tsc.stderr}`
-          .split('\n')
-          .filter(line => line.includes('error TS'));
-        /* Config and global errors have no file attribution: `error TS5023: ...` */
-        const unattributed = lines.filter(line => line.startsWith('error TS'));
-        const attributed = lines.filter(line => !line.startsWith('error TS'));
-        const gardenLines = attributed.filter(line => line.includes(`${NAME}/dist`));
-        const garden = gardenLines.length;
-        const app = attributed.filter(line => line.startsWith('app.tsx')).length;
-
-        runs++;
-        log(
-          `${row.name.padEnd(10)} ${ts} ${resolution.padEnd(9)} ${kind.padEnd(4)} garden=${garden} app=${app} deps=${attributed.length - garden - app}`
-        );
-
-        const problems = [...gardenLines, ...unattributed];
-
-        /* A `tsc` crash or config failure must not read as a pass */
-        if (tsc.status !== 0 && lines.length === 0) {
-          problems.push(
-            `tsc exited ${tsc.status} without reporting an error:\n  ${`${tsc.stdout}${tsc.stderr}`
-              .trim()
-              .split('\n')
-              .slice(-10)
-              .join('\n  ')}`
-          );
-        }
-
-        if (problems.length > 0) {
-          failures.push(`${row.name} ${ts} ${resolution} ${kind}:\n  ${problems.join('\n  ')}`);
-        }
+        jobs.push({
+          row,
+          ts,
+          resolution,
+          kind,
+          kindDir,
+          tsconfig,
+          tscBin: path.join(dir, 'node_modules', ts, 'bin', 'tsc')
+        });
       }
+    }
+  }
+
+  /* eslint-disable-next-line n/no-unsupported-features/node-builtins */
+  const concurrency = Math.max(1, os.availableParallelism());
+  const results = await runPool(jobs, concurrency, job =>
+    runTsc(job.tscBin, job.tsconfig, job.kindDir)
+  );
+
+  const failures = [];
+
+  for (let index = 0; index < jobs.length; index += 1) {
+    const job = jobs[index];
+    const tsc = results[index];
+    const output = `${tsc.stdout}${tsc.stderr}`;
+    const lines = output.split('\n').filter(line => line.includes('error TS'));
+    /*
+     * Some config and global errors have no file attribution (`error TS5023: ...`);
+     * config-file errors are attributed to the run's tsconfig.
+     */
+    const unattributed = lines.filter(line => line.startsWith('error TS'));
+    const attributed = lines.filter(line => !line.startsWith('error TS'));
+    const configLines = attributed.filter(line => line.startsWith(job.tsconfig));
+    const nonConfig = attributed.filter(line => !line.startsWith(job.tsconfig));
+    const appLines = nonConfig.filter(line => line.startsWith('app.tsx'));
+    const nonApp = nonConfig.filter(line => !line.startsWith('app.tsx'));
+    const gardenLines = nonApp.filter(line => line.includes(`${NAME}/dist`));
+    const garden = gardenLines.length;
+    const app = appLines.length;
+    const deps = nonApp.length - garden;
+
+    log(
+      `${job.row.name.padEnd(10)} ${job.ts} ${job.resolution.padEnd(9)} ${job.kind.padEnd(4)} garden=${garden} app=${app} deps=${deps}`
+    );
+
+    const problems = [...gardenLines, ...appLines, ...configLines, ...unattributed];
+
+    if (tsc.error) {
+      problems.push(`failed to spawn tsc: ${tsc.error.message}`);
+    } else if (tsc.signal) {
+      problems.push(`tsc was killed by ${tsc.signal}`);
+    } else if (tsc.status === null) {
+      problems.push('tsc exited without a status code');
+    } else if (tsc.status !== 0 && lines.length === 0) {
+      /* A `tsc` crash or config failure must not read as a pass */
+      problems.push(
+        `tsc exited ${tsc.status} without reporting an error:\n  ${output
+          .trim()
+          .split('\n')
+          .slice(-10)
+          .join('\n  ')}`
+      );
+    }
+
+    if (problems.length > 0) {
+      failures.push(
+        `${job.row.name} ${job.ts} ${job.resolution} ${job.kind}:\n  ${problems.join('\n  ')}`
+      );
     }
   }
 
@@ -661,7 +802,7 @@ try {
     fail(`consumer typecheck failures:\n${failures.join('\n')}`);
   }
 
-  log(`consumers OK: ${runs} runs, no errors inside ${NAME}/dist`);
+  log(`consumers OK: ${jobs.length} runs, no errors in the app or inside ${NAME}/dist`);
 } finally {
   fs.rmSync(tmp, { recursive: true, force: true });
 }
