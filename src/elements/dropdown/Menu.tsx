@@ -8,7 +8,7 @@
 import { useMenu } from '@zendeskgarden/container-menu';
 import ChevronIcon from '@zendeskgarden/svg-icons/src/chevron-down.svg';
 import PropTypes from 'prop-types';
-import { RefObject, forwardRef, useMemo, useRef } from 'react';
+import { type Ref, type RefObject, forwardRef, useMemo, useRef } from 'react';
 
 import { MenuProvider } from '../../context/dropdown/MenuContext';
 import { Button } from '../../elements/button/Button';
@@ -46,7 +46,7 @@ const MenuComponent = forwardRef<HTMLUListElement, IMenuProps>(
     },
     ref
   ) => {
-    const triggerRef = useRef<HTMLElement>(null);
+    const triggerRef = useRef<HTMLButtonElement>(null);
     const menuRef = useRef<HTMLElement>(null);
     const items = toItems(children);
     /* istanbul ignore next */
@@ -79,15 +79,9 @@ const MenuComponent = forwardRef<HTMLUListElement, IMenuProps>(
       onChange
     });
 
-    const {
-      onClick,
-      onKeyDown,
-      disabled,
-      ref: _ref,
-      ...buttonProps
-    } = _buttonProps as IButtonProps & { ref: RefObject<HTMLButtonElement> };
+    const { onClick, onKeyDown, disabled, ref: _ref, ...buttonProps } = _buttonProps;
 
-    const triggerProps: IButtonProps & { ref: RefObject<HTMLButtonElement> } = {
+    const triggerProps: IButtonProps & { ref: Ref<HTMLButtonElement> } = {
       ...(isCompact && { size: 'small' }),
       ...buttonProps,
       ...getTriggerProps({
@@ -96,7 +90,7 @@ const MenuComponent = forwardRef<HTMLUListElement, IMenuProps>(
         onKeyDown,
         disabled
       }),
-      ref: mergeRefs([triggerRef, _ref]) as unknown as RefObject<HTMLButtonElement>
+      ref: mergeRefs<HTMLButtonElement>([triggerRef, _ref])
     };
 
     const trigger =
