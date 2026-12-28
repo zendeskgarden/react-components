@@ -96,20 +96,43 @@ describe('SortableCell', () => {
       expect(getByRole('button')).toHaveAccessibleName('Updated date');
     });
 
-    it('always conveys that the button sorts, via aria-roledescription', () => {
+    /* `aria-roledescription` would replace the screen reader's own localized role name */
+    it('keeps the native button role description', () => {
       const unsorted = renderCell();
 
-      expect(unsorted.getByRole('button')).toHaveAttribute('aria-roledescription', 'sort button');
+      expect(unsorted.getByRole('button')).not.toHaveAttribute('aria-roledescription');
       unsorted.unmount();
 
       const asc = renderCell({ sort: 'asc' });
 
-      expect(asc.getByRole('button')).toHaveAttribute('aria-roledescription', 'sort button');
+      expect(asc.getByRole('button')).not.toHaveAttribute('aria-roledescription');
+    });
+
+    it('names the column header by its text only, whatever the sort state', () => {
+      const unsorted = renderCell();
+
+      expect(unsorted.getByRole('columnheader')).toHaveAccessibleName('Updated date');
+      unsorted.unmount();
+
+      const asc = renderCell({ sort: 'asc' });
+
+      expect(asc.getByRole('columnheader')).toHaveAccessibleName('Updated date');
+      expect(asc.getByRole('columnheader')).toHaveAttribute('aria-sort', 'ascending');
       asc.unmount();
 
       const desc = renderCell({ sort: 'desc' });
 
-      expect(desc.getByRole('button')).toHaveAttribute('aria-roledescription', 'sort button');
+      expect(desc.getByRole('columnheader')).toHaveAccessibleName('Updated date');
+      expect(desc.getByRole('columnheader')).toHaveAttribute('aria-sort', 'descending');
+    });
+
+    it('lets cellProps override the column header labelling', () => {
+      const { getByRole } = renderCell({
+        sort: 'asc',
+        cellProps: { 'aria-labelledby': undefined, 'aria-label': 'Custom header' }
+      });
+
+      expect(getByRole('columnheader')).toHaveAccessibleName('Custom header');
     });
 
     it('adds the sort state to the button name when ascending', () => {
@@ -185,7 +208,7 @@ describe('SortableCell', () => {
     });
 
     describe('live region', () => {
-      const tree = (props: { sort?: 'asc' | 'desc'; sortLabels?: object } = {}) => (
+      const tree = (props: { sort?: 'asc' | 'desc'; descendingLabel?: string } = {}) => (
         <Table>
           <Head>
             <HeaderRow>
@@ -251,9 +274,7 @@ describe('SortableCell', () => {
       });
 
       it('uses customized text', () => {
-        const { container } = render(
-          tree({ sort: 'desc', sortLabels: { descending: 'orden descendente' } })
-        );
+        const { container } = render(tree({ sort: 'desc', descendingLabel: 'orden descendente' }));
 
         expect(getRegion(container)).toHaveTextContent('orden descendente');
       });
@@ -269,16 +290,9 @@ describe('SortableCell', () => {
     });
 
     it('applies customized text', () => {
-      const props = {
-        roleDescription: 'botón de ordenar',
-        sortLabels: { ascending: 'orden ascendente', descending: 'orden descendente' }
-      };
+      const props = { ascendingLabel: 'orden ascendente', descendingLabel: 'orden descendente' };
       const unsorted = renderCell(props, 'Fecha');
 
-      expect(unsorted.getByRole('button')).toHaveAttribute(
-        'aria-roledescription',
-        'botón de ordenar'
-      );
       expect(unsorted.getByRole('button')).toHaveAccessibleName('Fecha');
       unsorted.unmount();
 
@@ -292,18 +306,15 @@ describe('SortableCell', () => {
       expect(desc.getByRole('button')).toHaveAccessibleName('Fecha orden descendente');
     });
 
-    it('does not pass roleDescription or sortLabels to the DOM', () => {
-      const { getByRole } = renderCell({
-        roleDescription: 'sort button',
-        sortLabels: { ascending: 'asc' }
-      });
+    it('does not pass the label props to the DOM', () => {
+      const { getByRole } = renderCell({ ascendingLabel: 'asc', descendingLabel: 'desc' });
       const button = getByRole('button');
 
-      expect(button).not.toHaveAttribute('roledescription');
-      expect(button).not.toHaveAttribute('sortlabels');
+      expect(button).not.toHaveAttribute('ascendinglabel');
+      expect(button).not.toHaveAttribute('descendinglabel');
     });
 
-    it('lets an explicit aria-roledescription win', () => {
+    it('passes an explicit aria-roledescription through to the button', () => {
       const { getByRole } = renderCell({ 'aria-roledescription': 'custom' });
 
       expect(getByRole('button')).toHaveAttribute('aria-roledescription', 'custom');
@@ -312,8 +323,8 @@ describe('SortableCell', () => {
     it('requires a non-empty customized text value', () => {
       const spy = jest.spyOn(console, 'error').mockImplementation(() => undefined);
 
-      expect(() => renderCell({ roleDescription: '' })).toThrow();
-      expect(() => renderCell({ sort: 'asc', sortLabels: { ascending: '' } })).toThrow();
+      expect(() => renderCell({ sort: 'asc', ascendingLabel: '' })).toThrow();
+      expect(() => renderCell({ sort: 'desc', descendingLabel: '' })).toThrow();
 
       spy.mockRestore();
     });

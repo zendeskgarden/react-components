@@ -49,3 +49,37 @@ import { Table } from '@zendeskgarden/react-tables';
   </Table>
 </ThemeProvider>;
 ```
+
+### Sortable columns
+
+`Table.SortableCell` renders a native button in the column header. When the
+column is sorted, the sort state is added to the button's accessible name and
+announced as it changes. Provide translated text with the `ascendingLabel` and
+`descendingLabel` props.
+
+To let screen reader users know that the columns can be sorted, follow the
+[APG sortable table example](https://www.w3.org/WAI/ARIA/apg/patterns/table/examples/sortable-table/)
+and add a visually hidden, translated hint to the table caption.
+
+```jsx
+import { hideVisually } from 'polished';
+
+<Table>
+  <Table.Caption>
+    Your Unsolved Tickets
+    <span style={hideVisually()}>, column headers with buttons are sortable.</span>
+  </Table.Caption>
+  <Table.Head>
+    <Table.HeaderRow>
+      <Table.SortableCell
+        sort={sort}
+        ascendingLabel="sorted ascending"
+        descendingLabel="sorted descending"
+        onClick={onSort}
+      >
+        Requested
+      </Table.SortableCell>
+    </Table.HeaderRow>
+  </Table.Head>
+</Table>;
+```

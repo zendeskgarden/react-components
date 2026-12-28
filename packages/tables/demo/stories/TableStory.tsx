@@ -6,6 +6,7 @@
  */
 
 import React, { useState } from 'react';
+import { hideVisually } from 'polished';
 import { StoryFn } from '@storybook/react-vite';
 import { Checkbox, Field } from '@zendeskgarden/react-forms';
 import {
@@ -65,7 +66,12 @@ export const TableStory: StoryFn<IArgs> = ({
 
   return (
     <Table {...args}>
-      <Table.Caption>{caption}</Table.Caption>
+      <Table.Caption>
+        {caption}
+        {!!isSortable && (
+          <span style={hideVisually()}>, column headers with buttons are sortable.</span>
+        )}
+      </Table.Caption>
       <Table.Head isSticky={isSticky}>
         <Table.HeaderRow>
           {!!hasSelection && (

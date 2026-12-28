@@ -9,6 +9,7 @@ import React, { forwardRef, useMemo } from 'react';
 import PropTypes from 'prop-types';
 import SortStrokeIcon from '@zendeskgarden/svg-icons/src/12/sort-stroke.svg';
 import SortFillIcon from '@zendeskgarden/svg-icons/src/12/sort-fill.svg';
+import { useId } from '@zendeskgarden/container-utilities';
 import { useText } from '@zendeskgarden/react-theming';
 import { ISortableCellProps, SORT } from '../types';
 import {
@@ -30,14 +31,15 @@ export const SortableCell = forwardRef<HTMLButtonElement, ISortableCellProps>(
       sort,
       cellProps = {},
       width,
-      sortLabels = {},
-      roleDescription: roleDescriptionProp,
+      ascendingLabel: ascendingLabelProp,
+      descendingLabel: descendingLabelProp,
       children,
       ...sortableButtonProps
     },
     ref
   ) => {
     const { isMinimum, isTruncated, hasOverflow, ...otherCellProps } = cellProps;
+    const labelId = useId();
     let ariaSortValue = 'none';
 
     if (sort === 'asc') {
@@ -48,26 +50,18 @@ export const SortableCell = forwardRef<HTMLButtonElement, ISortableCellProps>(
 
     const SortIcon = sort === undefined ? SortStrokeIcon : SortFillIcon;
 
-    /* Always announces that the button sorts, whatever the sort state */
-    const roleDescription = useText(
-      SortableCell,
-      { roleDescription: roleDescriptionProp },
-      'roleDescription',
-      'sort button'
-    );
-
     /* Only the label for the current sort state is evaluated (and validated) */
     const ascendingLabel = useText(
       SortableCell,
-      sortLabels,
-      'ascending',
+      { ascendingLabel: ascendingLabelProp },
+      'ascendingLabel',
       'sorted ascending',
       sort === 'asc'
     );
     const descendingLabel = useText(
       SortableCell,
-      sortLabels,
-      'descending',
+      { descendingLabel: descendingLabelProp },
+      'descendingLabel',
       'sorted descending',
       sort === 'desc'
     );
@@ -91,19 +85,17 @@ export const SortableCell = forwardRef<HTMLButtonElement, ISortableCellProps>(
     return (
       <StyledHeaderCell
         aria-sort={ariaSortValue}
+        /* Name the column header by its text only, so the sort label (on the icon
+           and in the live region) is not repeated in the header's accessible name */
+        aria-labelledby={labelId}
         width={width}
         $isMinimum={isMinimum}
         $isTruncated={isTruncated}
         $hasOverflow={hasOverflow}
         {...otherCellProps}
       >
-        <StyledSortableButton
-          $sort={sort}
-          ref={ref}
-          aria-roledescription={roleDescription}
-          {...sortableButtonProps}
-        >
-          {children}
+        <StyledSortableButton $sort={sort} ref={ref} {...sortableButtonProps}>
+          <span id={labelId}>{children}</span>
           <StyledSortableStrokeIconWrapper>
             <SortIcon />
           </StyledSortableStrokeIconWrapper>
@@ -127,7 +119,7 @@ SortableCell.displayName = 'Table.SortableCell';
 SortableCell.propTypes = {
   sort: PropTypes.oneOf(SORT),
   cellProps: PropTypes.any,
-  sortLabels: PropTypes.any,
-  roleDescription: PropTypes.string,
+  ascendingLabel: PropTypes.string,
+  descendingLabel: PropTypes.string,
   width: PropTypes.oneOfType([PropTypes.string, PropTypes.number])
 };
