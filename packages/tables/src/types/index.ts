@@ -68,12 +68,12 @@ export interface ISortableCellProps extends ButtonHTMLAttributes<HTMLButtonEleme
   cellProps?: any;
   /**
    * Provides customized, translated text for an ascending sort. The text is
-   * added to the button's accessible name and announced when the sort changes
+   * added to the button's accessible name
    */
   ascendingLabel?: string;
   /**
    * Provides customized, translated text for a descending sort. The text is
-   * added to the button's accessible name and announced when the sort changes
+   * added to the button's accessible name
    */
   descendingLabel?: string;
 }

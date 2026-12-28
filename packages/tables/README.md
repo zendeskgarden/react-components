@@ -52,22 +52,28 @@ import { Table } from '@zendeskgarden/react-tables';
 
 ### Sortable columns
 
-`Table.SortableCell` renders a native button in the column header. When the
-column is sorted, the sort state is added to the button's accessible name and
-announced as it changes. Provide translated text with the `ascendingLabel` and
-`descendingLabel` props.
+`Table.SortableCell` renders a native button in the column header and sets
+`aria-sort` on the header cell. When the column is sorted, the sort state is
+also added to the button's accessible name. Provide translated text with the
+`ascendingLabel` and `descendingLabel` props.
+
+Sort changes are announced through `aria-sort`, which NVDA supports. VoiceOver
+with Safari does not announce `aria-sort` changes, so VoiceOver users hear the
+new sort state when they next move to the button. A live region is not used,
+since it would make screen readers that support `aria-sort` announce each change
+twice.
 
 To let screen reader users know that the columns can be sorted, follow the
 [APG sortable table example](https://www.w3.org/WAI/ARIA/apg/patterns/table/examples/sortable-table/)
 and add a visually hidden, translated hint to the table caption.
 
 ```jsx
-import { hideVisually } from 'polished';
+import { Span } from '@zendeskgarden/react-typography';
 
 <Table>
   <Table.Caption>
     Your Unsolved Tickets
-    <span style={hideVisually()}>, column headers with buttons are sortable.</span>
+    <Span hidden> Activate a column name to sort.</Span>
   </Table.Caption>
   <Table.Head>
     <Table.HeaderRow>

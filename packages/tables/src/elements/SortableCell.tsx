@@ -16,8 +16,7 @@ import {
   StyledHeaderCell,
   StyledSortableButton,
   StyledSortableStrokeIconWrapper,
-  StyledSortableFillIconWrapper,
-  StyledSortableStatus
+  StyledSortableFillIconWrapper
 } from '../styled';
 
 /**
@@ -38,8 +37,30 @@ export const SortableCell = forwardRef<HTMLButtonElement, ISortableCellProps>(
     },
     ref
   ) => {
-    const { isMinimum, isTruncated, hasOverflow, ...otherCellProps } = cellProps;
+    const {
+      isMinimum,
+      isTruncated,
+      hasOverflow,
+      'aria-label': cellAriaLabel,
+      'aria-labelledby': cellAriaLabelledBy,
+      ...otherCellProps
+    } = cellProps;
     const labelId = useId();
+
+    /* `aria-labelledby` always wins over `aria-label`, so it is only set when no
+       label is provided. Fall back to the button's own label (for example, an
+       icon-only button), then to the column text. */
+    let headerAriaLabel = cellAriaLabel;
+    let headerAriaLabelledBy = cellAriaLabelledBy;
+
+    if (!headerAriaLabelledBy && !headerAriaLabel) {
+      headerAriaLabelledBy = sortableButtonProps['aria-labelledby'];
+
+      if (!headerAriaLabelledBy) {
+        headerAriaLabel = sortableButtonProps['aria-label'];
+        headerAriaLabelledBy = headerAriaLabel ? undefined : labelId;
+      }
+    }
     let ariaSortValue = 'none';
 
     if (sort === 'asc') {
@@ -85,14 +106,15 @@ export const SortableCell = forwardRef<HTMLButtonElement, ISortableCellProps>(
     return (
       <StyledHeaderCell
         aria-sort={ariaSortValue}
-        /* Name the column header by its text only, so the sort label (on the icon
-           and in the live region) is not repeated in the header's accessible name */
-        aria-labelledby={labelId}
         width={width}
         $isMinimum={isMinimum}
         $isTruncated={isTruncated}
         $hasOverflow={hasOverflow}
         {...otherCellProps}
+        /* Name the column header without the sort label on the icon, so the sort
+           state is not repeated in the header's name */
+        aria-label={headerAriaLabel}
+        aria-labelledby={headerAriaLabelledBy}
       >
         <StyledSortableButton $sort={sort} ref={ref} {...sortableButtonProps}>
           <span id={labelId}>{children}</span>
@@ -104,11 +126,8 @@ export const SortableCell = forwardRef<HTMLButtonElement, ISortableCellProps>(
             <SortFillIcon key={sort || 'none'} {...iconProps} />
           </StyledSortableFillIconWrapper>
         </StyledSortableButton>
-        {/* Announces the new sort state while the button keeps focus. VoiceOver with Safari
-            does not announce `aria-sort` changes, and the button name alone is only read on focus.
-            Do not give this region `role="status"` (or use `<output>`); when visually hidden
-            it is announced twice by VoiceOver with Safari. */}
-        <StyledSortableStatus>{sortLabel}</StyledSortableStatus>
+        {/* No live region: NVDA announces `aria-sort` changes, so a live region would
+            announce each change twice. VoiceOver with Safari does not announce them. */}
       </StyledHeaderCell>
     );
   }
