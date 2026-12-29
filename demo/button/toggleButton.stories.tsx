@@ -24,7 +24,10 @@ export const Example: StoryObj<typeof ToggleButton> = {
     return <ToggleButton {...args} onClick={handleClick} />;
   },
   name: 'ToggleButton',
-  args: { children: 'Text' },
+  args: {
+    children: 'Text',
+    isPill: true
+  },
   argTypes: {
     disabled: { control: 'boolean' },
     isPressed: {
