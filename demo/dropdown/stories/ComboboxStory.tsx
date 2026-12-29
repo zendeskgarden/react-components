@@ -10,13 +10,7 @@ import { useCallback, useState } from 'react';
 import Icon from 'svg-icons-legacy/src/16/leaf-stroke.svg';
 import StartIcon from 'svg-icons-legacy/src/16/search-stroke.svg';
 
-import {
-  Combobox,
-  ComboboxField as Field,
-  Grid,
-  IComboboxProps,
-  IOptionProps
-} from '../../../src/index';
+import { Combobox, Field, Grid, IComboboxProps, IOptionProps } from '../../../src/index';
 import { IOption, Options } from './types';
 
 const toLabel = (option: IOption) => option.label || option.value;
@@ -35,6 +29,7 @@ const ComboboxOption = ({ icon, meta, ...props }: IOption) => {
 };
 
 interface IArgs extends Omit<IComboboxProps, 'startIcon' | 'endIcon' | 'renderValue'> {
+  hasField?: boolean;
   label: string;
   isLabelRegular: boolean;
   isLabelHidden: boolean;
@@ -48,6 +43,8 @@ interface IArgs extends Omit<IComboboxProps, 'startIcon' | 'endIcon' | 'renderVa
 }
 
 export const ComboboxStory = ({
+  'aria-label': ariaLabel,
+  hasField = true,
   label,
   isLabelRegular,
   isLabelHidden,
@@ -104,68 +101,77 @@ export const ComboboxStory = ({
     };
   };
 
+  const combobox = (
+    <Combobox
+      aria-label={ariaLabel || (hasField ? undefined : label || 'Label')}
+      validation={validation}
+      {...args}
+      startIcon={startIcon ? <StartIcon /> : undefined}
+      renderExpandTags={value => `+ ${value} more`}
+      renderValue={
+        renderValue
+          ? ({ selection, inputValue }) => {
+              if (inputValue) {
+                return `🌱 ${inputValue}`;
+              } else if (selection && !Array.isArray(selection)) {
+                return `🌱 ${toLabel(selection)}`;
+              }
+
+              return inputValue;
+            }
+          : undefined
+      }
+      endIcon={endIcon ? <Icon /> : undefined}
+      onChange={composeEventHandlers(handleChange, onChange)}
+    >
+      {options.length === 0 ? (
+        <Combobox.Option label="No options found" isDisabled value="" />
+      ) : (
+        options.map(({ icon, ...option }, index) =>
+          'options' in option ? (
+            <Combobox.OptGroup key={index} icon={icon ? <Icon /> : undefined} {...option}>
+              {option.options.map(({ icon: groupIcon, ...groupOption }) => (
+                <ComboboxOption
+                  key={groupOption.value}
+                  icon={groupIcon}
+                  {...groupOption}
+                  tagProps={getTagProps({ icon: groupIcon, ...groupOption })}
+                />
+              ))}
+            </Combobox.OptGroup>
+          ) : (
+            <ComboboxOption
+              key={option.value}
+              icon={icon}
+              {...option}
+              tagProps={getTagProps({ icon, ...option })}
+            />
+          )
+        )
+      )}
+    </Combobox>
+  );
+
   return (
     <Grid>
       <Grid.Row justifyContent="center" style={{ height: 'calc(100vh - 80px)' }}>
         <Grid.Col alignSelf="center">
-          <Field>
-            <Field.Label hidden={isLabelHidden} isRegular={isLabelRegular}>
-              {label}
-            </Field.Label>
-            {!!hint && <Field.Hint>{hint}</Field.Hint>}
-            <Combobox
-              validation={validation}
-              {...args}
-              startIcon={startIcon ? <StartIcon /> : undefined}
-              renderExpandTags={value => `+ ${value} more`}
-              renderValue={
-                renderValue
-                  ? ({ selection, inputValue }) => {
-                      if (inputValue) {
-                        return `🌱 ${inputValue}`;
-                      } else if (selection && !Array.isArray(selection)) {
-                        return `🌱 ${toLabel(selection)}`;
-                      }
-
-                      return inputValue;
-                    }
-                  : undefined
-              }
-              endIcon={endIcon ? <Icon /> : undefined}
-              onChange={composeEventHandlers(handleChange, onChange)}
-            >
-              {options.length === 0 ? (
-                <Combobox.Option label="No options found" isDisabled value="" />
-              ) : (
-                options.map(({ icon, ...option }, index) =>
-                  'options' in option ? (
-                    <Combobox.OptGroup key={index} icon={icon ? <Icon /> : undefined} {...option}>
-                      {option.options.map(({ icon: groupIcon, ...groupOption }) => (
-                        <ComboboxOption
-                          key={groupOption.value}
-                          icon={groupIcon}
-                          {...groupOption}
-                          tagProps={getTagProps({ icon: groupIcon, ...groupOption })}
-                        />
-                      ))}
-                    </Combobox.OptGroup>
-                  ) : (
-                    <ComboboxOption
-                      key={option.value}
-                      icon={icon}
-                      {...option}
-                      tagProps={getTagProps({ icon, ...option })}
-                    />
-                  )
-                )
+          {hasField ? (
+            <Field>
+              <Field.Label hidden={isLabelHidden} isRegular={isLabelRegular}>
+                {label}
+              </Field.Label>
+              {!!hint && <Field.Hint>{hint}</Field.Hint>}
+              {combobox}
+              {!!message && (
+                <Field.Message validation={validation} validationLabel={validationLabel}>
+                  {message}
+                </Field.Message>
               )}
-            </Combobox>
-            {!!message && (
-              <Field.Message validation={validation} validationLabel={validationLabel}>
-                {message}
-              </Field.Message>
-            )}
-          </Field>
+            </Field>
+          ) : (
+            combobox
+          )}
         </Grid.Col>
       </Grid.Row>
     </Grid>

@@ -10,8 +10,8 @@ import { vi } from 'vitest';
 
 import { render } from '../../test/render';
 import { IOptGroupProps } from '../../types/elements';
+import { Field } from '../form/Field';
 import { Combobox } from './Combobox';
-import { Field } from './Field';
 
 interface ITestOptGroupProps extends IOptGroupProps {
   optGroupTestId?: string;

@@ -106,6 +106,8 @@ import {
   useToast,
   type IButtonProps,
   type IGardenTheme,
+  type IComboboxLabelProps,
+  type IComboboxMessageProps,
   type IComboboxProps,
   type IModalProps,
   type ITooltipProps,
@@ -142,6 +144,8 @@ const comboProps: IComboboxProps = { isMultiselectable: false };
 const tagProps: NonNullable<G.IOptionProps['tagProps']> = { removeLabel: 'r' };
 const menuItemProps: Partial<G.IMenuItemProps> = {};
 const menuItemGroupProps: Partial<G.IMenuItemGroupProps> = {};
+const deprecatedComboboxLabelProps: IComboboxLabelProps = { isRegular: true };
+const deprecatedComboboxMessageProps: IComboboxMessageProps = { validation: 'error' };
 const modalProps: Partial<IModalProps> = { isLarge: true };
 const tooltipProps: Partial<ITooltipProps> = { placement: 'top' };
 const swatches = [[{ label: 'Black', value: '#000000' }]];
@@ -217,8 +221,8 @@ export const App = () => {
       </G.ColorSchemeProvider>
       <G.ColorSwatch name="s" colors={swatches} />
       <G.ColorSwatchDialog name="s" colors={swatches} />
-      <G.ComboboxField>
-        <G.ComboboxField.Label>Label</G.ComboboxField.Label>
+      <G.Field>
+        <G.Field.Label>Label</G.Field.Label>
         <G.Combobox {...comboProps} onChange={change => change.type}>
           <G.Combobox.Option
             value="a"
@@ -237,6 +241,11 @@ export const App = () => {
             <G.Combobox.Option value="b" tagProps={tagProps} />
           </G.Combobox.OptGroup>
         </G.Combobox>
+      </G.Field>
+      <G.ComboboxField>
+        <G.ComboboxField.Label {...deprecatedComboboxLabelProps}>Legacy</G.ComboboxField.Label>
+        <G.Combobox aria-label="Legacy" />
+        <G.ComboboxField.Message {...deprecatedComboboxMessageProps}>Msg</G.ComboboxField.Message>
       </G.ComboboxField>
       <G.CursorPagination>
         <G.CursorPagination.First>F</G.CursorPagination.First>

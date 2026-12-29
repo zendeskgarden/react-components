@@ -8,13 +8,7 @@
 import { useRef } from 'react';
 import { styled } from 'styled-components';
 
-import {
-  Combobox,
-  ComboboxField as Field,
-  IGardenTheme,
-  Menu,
-  Paragraph
-} from '../../../../src/index';
+import { Combobox, Field, IGardenTheme, Menu, Paragraph } from '../../../../src/index';
 import { getColor } from '../../../../src/theming/utils/getColor';
 
 interface IArgs {

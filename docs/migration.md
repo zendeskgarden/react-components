@@ -133,12 +133,12 @@ are still exported, so you can type the sub-properties.
 
 | Removed export   | v9 package            | Replacement                                                     |
 | ---------------- | --------------------- | --------------------------------------------------------------- |
-| `Hint`           | `react-dropdowns`     | `ComboboxField.Hint`                                            |
+| `Hint`           | `react-dropdowns`     | `Field.Hint`                                                    |
 | `Item`           | `react-dropdowns`     | `Menu.Item`                                                     |
 | `Item.Meta`      | `react-dropdowns`     | `Menu.ItemMeta`                                                 |
 | `ItemGroup`      | `react-dropdowns`     | `Menu.ItemGroup`                                                |
-| `Label`          | `react-dropdowns`     | `ComboboxField.Label`                                           |
-| `Message`        | `react-dropdowns`     | `ComboboxField.Message`                                         |
+| `Label`          | `react-dropdowns`     | `Field.Label`                                                   |
+| `Message`        | `react-dropdowns`     | `Field.Message`                                                 |
 | `OptGroup`       | `react-dropdowns`     | `Combobox.OptGroup`                                             |
 | `Option`         | `react-dropdowns`     | `Combobox.Option`                                               |
 | `Option.Meta`    | `react-dropdowns`     | `Combobox.OptionMeta`                                           |
@@ -202,32 +202,70 @@ Most of these names existed in more than one v9 package, and the single package
 exports each name once. `IItemProps` and `IItemGroupProps` were renamed to match
 `Menu.Item` and `Menu.ItemGroup`:
 
-| v9 import                                | v10 name                | Note                                                               |
-| ---------------------------------------- | ----------------------- | ------------------------------------------------------------------ |
-| `Field` from `react-dropdowns`           | `ComboboxField`         | `Field` is the forms field wrapper.                                |
-| `IItemGroupProps` from `react-dropdowns` | `IMenuItemGroupProps`   | Matches `Menu.ItemGroup`.                                          |
-| `IItemProps` from `react-dropdowns`      | `IMenuItemProps`        | Matches `Menu.Item`.                                               |
-| `ILabelProps` from `react-dropdowns`     | `IComboboxLabelProps`   | `ILabelProps` is the forms label prop type.                        |
-| `IMessageProps` from `react-dropdowns`   | `IComboboxMessageProps` | `IMessageProps` is the forms message prop type.                    |
-| `IRowProps` from `react-grid`            | `IGridRowProps`         |                                                                    |
-| `IRowProps` from `react-tables`          | `ITableRowProps`        |                                                                    |
-| `PLACEMENT` from `react-modals`          | `MODAL_PLACEMENT`       | `PLACEMENT` is the theming enum. The modal list includes `'auto'`. |
+| v9 import                                | v10 name              | Note                                                               |
+| ---------------------------------------- | --------------------- | ------------------------------------------------------------------ |
+| `IItemGroupProps` from `react-dropdowns` | `IMenuItemGroupProps` | Matches `Menu.ItemGroup`.                                          |
+| `IItemProps` from `react-dropdowns`      | `IMenuItemProps`      | Matches `Menu.Item`.                                               |
+| `IRowProps` from `react-grid`            | `IGridRowProps`       |                                                                    |
+| `IRowProps` from `react-tables`          | `ITableRowProps`      |                                                                    |
+| `PLACEMENT` from `react-modals`          | `MODAL_PLACEMENT`     | `PLACEMENT` is the theming enum. The modal list includes `'auto'`. |
 
 ```ts
 // Before
-import { Field } from '@zendeskgarden/react-dropdowns';
+import { IItemProps } from '@zendeskgarden/react-dropdowns';
+import { IRowProps } from '@zendeskgarden/react-tables';
 
 // After
-import { ComboboxField } from '@zendeskgarden/react-components';
+import { IMenuItemProps, ITableRowProps } from '@zendeskgarden/react-components';
 ```
 
-> **Note:** Only `IItemGroupProps`, `IItemProps` and `IRowProps` fail to compile
-> if you forget to rename them. The other old names still exist in the new
-> package but refer to a different export, so search for them by hand.
+> **Note:** `IItemGroupProps`, `IItemProps` and `IRowProps` fail to compile if
+> you forget to rename them. `PLACEMENT` still exists in the new package (it
+> refers to the theming enum), so search for it by hand.
 
 `VALIDATION` was the same constant in `react-dropdowns` and `react-forms`
 (dropdowns re-exported it from forms). It keeps its name. Change only the import
 source.
+
+#### Unified `Field`
+
+`Field` (with `Field.Label`, `Field.Hint` and `Field.Message`) now wraps both
+form controls and `Combobox`, and `ILabelProps` and `IMessageProps` apply to
+both. `ComboboxField`, `IComboboxLabelProps` and `IComboboxMessageProps` remain
+exported as deprecated aliases.
+
+- `Combobox` no longer requires a wrapping `Field`; it can render standalone,
+  consistent with `Input`, `Select`, `Textarea` and `MediaInput`.
+- `Field`'s `id` now sets the prefix of the combobox IDs (`<id>--label`,
+  `<id>--input`, …), as it does for `Input`; `<Combobox id>` still takes
+  precedence. The combobox keeps the IDs from its first render, so an ID that
+  changes after mount can produce duplicate IDs. Derive `id` from a stable value
+  (not a list index) or omit it and let Garden generate one; in development,
+  Garden warns when the ID changes after mount.
+- Name a `Combobox` with a `Field.Label` (it can be `hidden`) or pass
+  `aria-label` or `aria-labelledby`. Root `aria-label` and `aria-labelledby` now
+  go on the focusable `role="combobox"` element (the input, or the trigger when
+  `isEditable={false}`), not the outer wrapper (v9 put them on the wrapper,
+  where they named nothing). With `isEditable={false}`, `inputProps`
+  `aria-label` and `aria-labelledby` now name the trigger instead of the hidden
+  input, and `inputProps` naming takes precedence over root naming.
+  `inputProps={{ 'aria-labelledby': undefined }}` no longer removes the reference
+  to `Field.Label`. `listboxAriaLabel` names the listbox only, not the combobox.
+  In development, Garden warns once when a `Combobox` has no accessible name.
+- With `isEditable={false}`, `Combobox` now associates `Field.Hint` and
+  `Field.Message` with the trigger through `aria-describedby` and sets
+  `aria-invalid` on the trigger from `validation`.
+- In tests, prefer `getByRole('combobox', { name })` to find the combobox. Tests
+  that use `getByLabelText` now get the `role="combobox"` element in both modes
+  instead of the wrapper.
+- Layout changes for `react-dropdowns` `Field` / `ComboboxField` users:
+  - `Field` sets `font-size: 0`; give any plain text or non-Garden element
+    placed directly inside it its own font size.
+  - In a centered container, the label, hint and message now follow the
+    container's alignment, as they do for `Input` (the combobox value and
+    placeholder stay start-aligned).
+  - Inside a `Fieldset`, each `Combobox` field now gets the same top spacing as
+    other fields (8px, or 4px when compact).
 
 #### Chrome
 
@@ -277,6 +315,14 @@ these components:
   and type them with `NonNullable<IOptionProps['tagProps']>`. Unmigrated `Tag`
   and `ITagProps` imports still compile because they resolve to the standalone
   tags exports: `Tag.Avatar` keeps working, but `ITagProps` is a different type.
+- `Field` and its subcomponents render `data-garden-id` values `forms.field`,
+  `forms.input_label`, `forms.input_hint` and `forms.input_message` when
+  wrapping `Combobox` (including through the deprecated `ComboboxField` alias),
+  replacing `dropdowns.combobox.field`, `dropdowns.combobox.label`,
+  `dropdowns.combobox.hint` and `dropdowns.combobox.message`. Update selectors
+  and `theme.components` overrides targeting those four IDs. Theme overrides
+  keyed on `forms.input_label`, `forms.input_hint` or `forms.input_message` now
+  also style the combobox's label, hint and message.
 - The tag inside a multiselect `Combobox` renders
   `data-garden-id="dropdowns.combobox.tag"` instead of `tags.tag_view`. The
   standalone `Tag` keeps `tags.tag_view`. Update selectors and
