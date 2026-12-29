@@ -16,10 +16,9 @@ import PALETTE from '../../theming/elements/palette';
 import DEFAULT_THEME from '../../theming/elements/theme';
 import { IComboboxProps, ISelectedOption } from '../../types/elements';
 import { Fieldset } from '../form/Fieldset';
+import { Tag } from '../tag/Tag';
 import { Combobox } from './Combobox';
 import { Field } from './Field';
-import { OptGroup } from './OptGroup';
-import { Option } from './Option';
 
 interface ITestComboboxProps extends IComboboxProps {
   fieldTestId?: string;
@@ -144,8 +143,8 @@ describe('Combobox', () => {
   it('handles `defaultActiveIndex` as expected', () => {
     const { getByTestId } = render(
       <TestCombobox defaultExpanded defaultActiveIndex={1}>
-        <Option value="inactive" />
-        <Option data-test-id="option" value="active" />
+        <Combobox.Option value="inactive" />
+        <Combobox.Option data-test-id="option" value="active" />
       </TestCombobox>
     );
     const input = getByTestId('input');
@@ -160,7 +159,7 @@ describe('Combobox', () => {
   it('handles active index RTL as expected', () => {
     const { getByTestId } = render(
       <TestCombobox defaultExpanded defaultActiveIndex={0}>
-        <Option data-test-id="option" value="active" />
+        <Combobox.Option data-test-id="option" value="active" />
       </TestCombobox>,
       {
         theme: RTL_THEME
@@ -282,7 +281,7 @@ describe('Combobox', () => {
     const tagProps = { 'data-test-id': 'tag' } as HTMLAttributes<HTMLDivElement>;
     const { getByTestId, rerender } = render(
       <TestCombobox defaultExpanded isMultiselectable>
-        <Option data-test-id="option" isSelected tagProps={tagProps} value="test" />
+        <Combobox.Option data-test-id="option" isSelected tagProps={tagProps} value="test" />
       </TestCombobox>
     );
     const combobox = getByTestId('combobox');
@@ -294,7 +293,7 @@ describe('Combobox', () => {
 
     rerender(
       <TestCombobox isCompact defaultExpanded isMultiselectable>
-        <Option data-test-id="option" isSelected tagProps={tagProps} value="test" />
+        <Combobox.Option data-test-id="option" isSelected tagProps={tagProps} value="test" />
       </TestCombobox>
     );
 
@@ -335,7 +334,7 @@ describe('Combobox', () => {
     const tagProps = { 'data-test-id': 'tag' } as HTMLAttributes<HTMLDivElement>;
     const { getByTestId } = render(
       <TestCombobox isMultiselectable>
-        <Option isSelected tagProps={tagProps} value="test" />
+        <Combobox.Option isSelected tagProps={tagProps} value="test" />
       </TestCombobox>
     );
     const tag = getByTestId('tag');
@@ -347,7 +346,7 @@ describe('Combobox', () => {
     const tagProps = { 'data-test-id': 'tag' } as HTMLAttributes<HTMLDivElement>;
     const { getByTestId } = render(
       <TestCombobox isMultiselectable>
-        <Option isSelected tagProps={tagProps} value="test" />
+        <Combobox.Option isSelected tagProps={tagProps} value="test" />
       </TestCombobox>
     );
     const tag = getByTestId('tag');
@@ -360,7 +359,7 @@ describe('Combobox', () => {
     const tagProps = { 'data-test-id': 'tag' } as HTMLAttributes<HTMLDivElement>;
     const { getByTestId, rerender } = render(
       <TestCombobox isMultiselectable>
-        <Option isSelected tagProps={tagProps} value="test" />
+        <Combobox.Option isSelected tagProps={tagProps} value="test" />
       </TestCombobox>
     );
 
@@ -368,7 +367,7 @@ describe('Combobox', () => {
 
     rerender(
       <TestCombobox isMultiselectable>
-        <Option isSelected tagProps={{ ...tagProps, isPill: true }} value="test" />
+        <Combobox.Option isSelected tagProps={{ ...tagProps, isPill: true }} value="test" />
       </TestCombobox>
     );
 
@@ -383,7 +382,7 @@ describe('Combobox', () => {
     } as unknown as HTMLAttributes<HTMLDivElement>;
     const { getByTestId } = render(
       <TestCombobox isMultiselectable>
-        <Option isSelected tagProps={tagProps} value="test" />
+        <Combobox.Option isSelected tagProps={tagProps} value="test" />
       </TestCombobox>
     );
 
@@ -398,7 +397,7 @@ describe('Combobox', () => {
     } as unknown as HTMLAttributes<HTMLDivElement>;
     const { getByTestId } = render(
       <TestCombobox isMultiselectable>
-        <Option isSelected tagProps={tagProps} value="test" />
+        <Combobox.Option isSelected tagProps={tagProps} value="test" />
       </TestCombobox>
     );
     const tag = getByTestId('tag');
@@ -480,8 +479,8 @@ describe('Combobox', () => {
     const tagProps = { 'data-test-id': 'tag' } as HTMLAttributes<HTMLDivElement>;
     const { getByTestId, rerender } = render(
       <TestCombobox isMultiselectable>
-        <Option isSelected value="value" />
-        <Option isSelected tagProps={tagProps} value="test" />
+        <Combobox.Option isSelected value="value" />
+        <Combobox.Option isSelected tagProps={tagProps} value="test" />
       </TestCombobox>
     );
 
@@ -489,8 +488,8 @@ describe('Combobox', () => {
 
     rerender(
       <TestCombobox isMultiselectable maxTags={1}>
-        <Option isSelected value="value" />
-        <Option isSelected tagProps={tagProps} value="test" />
+        <Combobox.Option isSelected value="value" />
+        <Combobox.Option isSelected tagProps={tagProps} value="test" />
       </TestCombobox>
     );
 
@@ -509,8 +508,8 @@ describe('Combobox', () => {
     const tagProps = { 'data-test-id': 'tag' } as HTMLAttributes<HTMLDivElement>;
     const { getByTestId } = render(
       <TestCombobox isMultiselectable maxTags={1} renderExpandTags={value => `test-${value}`}>
-        <Option isSelected value="value" />
-        <Option isSelected tagProps={tagProps} value="test" />
+        <Combobox.Option isSelected value="value" />
+        <Combobox.Option isSelected tagProps={tagProps} value="test" />
       </TestCombobox>
     );
     const button = getByTestId('tag').nextSibling;
@@ -522,8 +521,8 @@ describe('Combobox', () => {
     const tagProps = { 'data-test-id': 'tag' } as HTMLAttributes<HTMLDivElement>;
     const { getByTestId } = render(
       <TestCombobox isMultiselectable maxTags={1}>
-        <Option isSelected value="one" />
-        <Option isSelected tagProps={tagProps} value="two" />
+        <Combobox.Option isSelected value="one" />
+        <Combobox.Option isSelected tagProps={tagProps} value="two" />
       </TestCombobox>
     );
     const combobox = getByTestId('combobox');
@@ -559,7 +558,7 @@ describe('Combobox', () => {
         <TestCombobox
           renderValue={({ selection }) => `test-${(selection as ISelectedOption).value}`}
         >
-          <Option isSelected value="value" />
+          <Combobox.Option isSelected value="value" />
         </TestCombobox>
       );
       const combobox = getByTestId('combobox');
@@ -579,7 +578,7 @@ describe('Combobox', () => {
           isDisabled
           renderValue={({ selection }) => `test-${(selection as ISelectedOption).value}`}
         >
-          <Option isSelected value="value" />
+          <Combobox.Option isSelected value="value" />
         </TestCombobox>
       );
       const combobox = getByTestId('combobox');
@@ -646,7 +645,7 @@ describe('Combobox', () => {
     it('retains expansion on `Listbox` click', async () => {
       const { getByTestId } = render(
         <TestCombobox isAutocomplete>
-          <Option data-test-id="option" value="test" />
+          <Combobox.Option data-test-id="option" value="test" />
         </TestCombobox>
       );
       const combobox = getByTestId('combobox');
@@ -671,7 +670,7 @@ describe('Combobox', () => {
     it('sets the correct aria attributes on `ListBox` when expanded or collapsed', async () => {
       const { getByTestId } = render(
         <TestCombobox isAutocomplete>
-          <Option data-test-id="option" value="test" />
+          <Combobox.Option data-test-id="option" value="test" />
         </TestCombobox>
       );
       const combobox = getByTestId('combobox');
@@ -688,12 +687,12 @@ describe('Combobox', () => {
       expect(listbox).toHaveAttribute('aria-hidden', 'true');
     });
 
-    it('retains expansion on `OptGroup` click', async () => {
+    it('retains expansion on `Combobox.OptGroup` click', async () => {
       const { getByTestId } = render(
         <TestCombobox isAutocomplete>
-          <OptGroup data-test-id="optgroup">
-            <Option data-test-id="option" value="test" />
-          </OptGroup>
+          <Combobox.OptGroup data-test-id="optgroup">
+            <Combobox.Option data-test-id="option" value="test" />
+          </Combobox.OptGroup>
         </TestCombobox>
       );
       const combobox = getByTestId('combobox');
@@ -721,7 +720,7 @@ describe('Combobox', () => {
       const tagProps = { 'data-test-id': 'tag' } as HTMLAttributes<HTMLDivElement>;
       const { getByTestId, queryByTestId } = render(
         <TestCombobox isMultiselectable>
-          <Option isSelected tagProps={tagProps} value="value" />
+          <Combobox.Option isSelected tagProps={tagProps} value="value" />
         </TestCombobox>
       );
       const tag = getByTestId('tag');
@@ -733,11 +732,69 @@ describe('Combobox', () => {
       expect(queryByTestId('tag')).toBeNull();
     });
 
+    it('renders and removes a tag with standalone Tag.Avatar via tagProps', async () => {
+      const { getByRole, queryByRole } = render(
+        <TestCombobox isMultiselectable>
+          <Combobox.Option
+            isSelected
+            tagProps={{
+              removeLabel: 'Remove first',
+              children: (
+                <>
+                  <Tag.Avatar>
+                    <img alt="First avatar" src="first.png" />
+                  </Tag.Avatar>
+                  <span>first</span>
+                </>
+              )
+            }}
+            value="first"
+          />
+          <Combobox.Option
+            isSelected
+            tagProps={{
+              removeLabel: 'Remove second',
+              children: (
+                <>
+                  <Tag.Avatar>
+                    <img alt="Second avatar" src="second.png" />
+                  </Tag.Avatar>
+                  <span>second</span>
+                </>
+              )
+            }}
+            value="second"
+          />
+        </TestCombobox>
+      );
+      const firstAvatar = getByRole('img', { name: 'First avatar' });
+      const firstTag = firstAvatar.closest('[data-garden-id="dropdowns.combobox.tag"]');
+      const firstRemoveButton = getByRole('button', { name: 'Remove first' });
+
+      expect(firstTag).not.toBeNull();
+      expect(firstAvatar).toHaveAttribute('data-garden-id', 'tags.avatar');
+      expect(firstTag).toContainElement(firstRemoveButton);
+
+      await user.click(firstRemoveButton);
+
+      expect(queryByRole('img', { name: 'First avatar' })).toBeNull();
+
+      const secondAvatar = getByRole('img', { name: 'Second avatar' });
+      const secondTag = secondAvatar.closest(
+        '[data-garden-id="dropdowns.combobox.tag"]'
+      ) as HTMLElement;
+
+      secondTag.focus();
+      await user.keyboard('{Backspace}');
+
+      expect(queryByRole('img', { name: 'Second avatar' })).toBeNull();
+    });
+
     it('focuses input on expand tags click', async () => {
       const { getByTestId, getByText } = render(
         <TestCombobox isMultiselectable maxTags={1} renderExpandTags={() => 'test'}>
-          <Option isSelected value="value-1" />
-          <Option isSelected value="value-2" />
+          <Combobox.Option isSelected value="value-1" />
+          <Combobox.Option isSelected value="value-2" />
         </TestCombobox>
       );
       const button = getByText('test');
@@ -756,8 +813,8 @@ describe('Combobox', () => {
           maxTags={1}
           renderExpandTags={() => 'test'}
         >
-          <Option isSelected value="value-1" />
-          <Option isSelected value="value-2" />
+          <Combobox.Option isSelected value="value-1" />
+          <Combobox.Option isSelected value="value-2" />
         </TestCombobox>
       );
       const button = getByText('test');
@@ -852,7 +909,7 @@ describe('Combobox', () => {
     it('calls onChange as expected', async () => {
       const { getByTestId } = render(
         <TestCombobox onChange={handleChange}>
-          <Option value="value" />
+          <Combobox.Option value="value" />
         </TestCombobox>
       );
       const trigger = getByTestId('combobox').firstChild as HTMLElement;
@@ -870,7 +927,7 @@ describe('Combobox', () => {
     it('handles `activeIndex` and `isExpanded` as expected', () => {
       const { getByTestId } = render(
         <TestCombobox activeIndex={0} isExpanded>
-          <Option data-test-id="option" value="value" />
+          <Combobox.Option data-test-id="option" value="value" />
         </TestCombobox>
       );
       const input = getByTestId('input');
@@ -883,7 +940,7 @@ describe('Combobox', () => {
     it('handles single `selectionValue` as expected', () => {
       const { getByTestId } = render(
         <TestCombobox defaultExpanded selectionValue="value">
-          <Option data-test-id="option" value="value" />
+          <Combobox.Option data-test-id="option" value="value" />
         </TestCombobox>
       );
       const option = getByTestId('option');
@@ -899,8 +956,8 @@ describe('Combobox', () => {
           onChange={handleChange}
           selectionValue={['value-1', 'value-2']}
         >
-          <Option data-test-id="option-1" value="value-1" />
-          <Option data-test-id="option-2" value="value-2" />
+          <Combobox.Option data-test-id="option-1" value="value-1" />
+          <Combobox.Option data-test-id="option-2" value="value-2" />
         </TestCombobox>
       );
       const option1 = getByTestId('option-1');
@@ -931,7 +988,7 @@ describe('Combobox', () => {
 
       render(
         <TestCombobox>
-          <Option isSelected value="value" />
+          <Combobox.Option isSelected value="value" />
         </TestCombobox>
       );
 
@@ -945,7 +1002,7 @@ describe('Combobox', () => {
 
       render(
         <TestCombobox selectionValue="value">
-          <Option value="value" />
+          <Combobox.Option value="value" />
         </TestCombobox>
       );
 
@@ -955,13 +1012,13 @@ describe('Combobox', () => {
     it('does not scroll the input into view on selection change for single-select', async () => {
       const { getByTestId } = render(
         <TestCombobox defaultExpanded>
-          <Option data-test-id="option" value="value" />
+          <Combobox.Option data-test-id="option" value="value" />
         </TestCombobox>
       );
       const input = getByTestId('input');
       const scrollInput = vi.fn();
 
-      // Spy the input element directly; `Option` scrolls the active `<li>` with
+      // Spy the input element directly; `Combobox.Option` scrolls the active `<li>` with
       // `{ block: 'nearest' }`, so a prototype-level mock cannot distinguish the two
       input.scrollIntoView = scrollInput;
 
@@ -973,8 +1030,8 @@ describe('Combobox', () => {
     it('scrolls the input into view on selection change for editable multiselectable', async () => {
       const { getByTestId } = render(
         <TestCombobox isMultiselectable defaultExpanded>
-          <Option isSelected data-test-id="option-1" value="value-1" />
-          <Option data-test-id="option-2" value="value-2" />
+          <Combobox.Option isSelected data-test-id="option-1" value="value-1" />
+          <Combobox.Option data-test-id="option-2" value="value-2" />
         </TestCombobox>
       );
       const input = getByTestId('input');
@@ -994,8 +1051,8 @@ describe('Combobox', () => {
 
       render(
         <TestCombobox isEditable={false} isMultiselectable selectionValue={['value-1', 'value-2']}>
-          <Option value="value-1" />
-          <Option value="value-2" />
+          <Combobox.Option value="value-1" />
+          <Combobox.Option value="value-2" />
         </TestCombobox>
       );
 
@@ -1005,13 +1062,13 @@ describe('Combobox', () => {
     it('scrolls the last tag into view on selection change for non-editable multiselectable', async () => {
       const { getByTestId, getAllByTestId } = render(
         <TestCombobox isEditable={false} isMultiselectable defaultExpanded>
-          <Option
+          <Combobox.Option
             isSelected
             data-test-id="option-1"
             tagProps={{ 'data-test-id': 'tag' } as HTMLAttributes<HTMLDivElement>}
             value="value-1"
           />
-          <Option
+          <Combobox.Option
             isSelected
             data-test-id="option-2"
             tagProps={{ 'data-test-id': 'tag' } as HTMLAttributes<HTMLDivElement>}

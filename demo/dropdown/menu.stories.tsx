@@ -8,7 +8,7 @@
 import type { StoryObj } from '@storybook/react-vite';
 import { useArgs } from 'storybook/preview-api';
 
-import { Menu, Item, ItemGroup, Separator } from '../../src/index';
+import { Menu } from '../../src/index';
 import { BUTTON_TYPE, ITEMS } from './stories/data';
 import { MenuStory } from './stories/MenuStory';
 
@@ -18,10 +18,10 @@ export default {
   title: 'Components/Dropdowns/Menu',
   component: Menu,
   subcomponents: {
-    Item,
-    'Item.Meta': Item.Meta,
-    Separator,
-    ItemGroup
+    'Menu.Item': Menu.Item,
+    'Menu.ItemGroup': Menu.ItemGroup,
+    'Menu.ItemMeta': Menu.ItemMeta,
+    'Menu.Separator': Menu.Separator
   },
   argTypes: {
     appendToNode: { control: false },

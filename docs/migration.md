@@ -114,10 +114,11 @@ its own consumers' projects. Cast the theme where you read it instead
 
 #### Removed exports
 
-v9 deprecated these subcomponent exports and v10 removes them. Replace each one
-with the sub-property of its parent component, imported from
-`@zendeskgarden/react-components`. Some names existed in more than one v9
-package, so check the package to find the right replacement.
+v10 removes these standalone subcomponent exports and the subcomponents attached
+to them (most were deprecated in v9). Replace each one with the sub-property of
+its parent component, imported from `@zendeskgarden/react-components`. Some
+names existed in more than one v9 package, so check the package to find the
+right replacement.
 
 ```tsx
 // Before
@@ -133,8 +134,15 @@ are still exported, so you can type the sub-properties.
 | Removed export   | v9 package            | Replacement                                                     |
 | ---------------- | --------------------- | --------------------------------------------------------------- |
 | `Hint`           | `react-dropdowns`     | `ComboboxField.Hint`                                            |
+| `Item`           | `react-dropdowns`     | `Menu.Item`                                                     |
+| `Item.Meta`      | `react-dropdowns`     | `Menu.ItemMeta`                                                 |
+| `ItemGroup`      | `react-dropdowns`     | `Menu.ItemGroup`                                                |
 | `Label`          | `react-dropdowns`     | `ComboboxField.Label`                                           |
 | `Message`        | `react-dropdowns`     | `ComboboxField.Message`                                         |
+| `OptGroup`       | `react-dropdowns`     | `Combobox.OptGroup`                                             |
+| `Option`         | `react-dropdowns`     | `Combobox.Option`                                               |
+| `Option.Meta`    | `react-dropdowns`     | `Combobox.OptionMeta`                                           |
+| `Separator`      | `react-dropdowns`     | `Menu.Separator`                                                |
 | `Hint`           | `react-forms`         | `Field.Hint`                                                    |
 | `Label`          | `react-forms`         | `Field.Label`                                                   |
 | `Message`        | `react-forms`         | `Field.Message`                                                 |
@@ -190,31 +198,32 @@ If the styled component receives a `data-garden-id` prop, interpolate
 
 #### Renamed exports
 
-Some names existed in more than one v9 package. The single package exports each
-name once, so these exports have a new name:
+Most of these names existed in more than one v9 package, and the single package
+exports each name once. `IItemProps` and `IItemGroupProps` were renamed to match
+`Menu.Item` and `Menu.ItemGroup`:
 
-| v9 import                              | v10 name                | Note                                                               |
-| -------------------------------------- | ----------------------- | ------------------------------------------------------------------ |
-| `Field` from `react-dropdowns`         | `ComboboxField`         | `Field` is the forms field wrapper.                                |
-| `Tag` from `react-dropdowns`           | `ComboboxTag`           | `Tag` is the standalone tags component.                            |
-| `ITagProps` from `react-dropdowns`     | `IComboboxTagProps`     | `ITagProps` is the tags prop type.                                 |
-| `ILabelProps` from `react-dropdowns`   | `IComboboxLabelProps`   | `ILabelProps` is the forms label prop type.                        |
-| `IMessageProps` from `react-dropdowns` | `IComboboxMessageProps` | `IMessageProps` is the forms message prop type.                    |
-| `IRowProps` from `react-grid`          | `IGridRowProps`         |                                                                    |
-| `IRowProps` from `react-tables`        | `ITableRowProps`        |                                                                    |
-| `PLACEMENT` from `react-modals`        | `MODAL_PLACEMENT`       | `PLACEMENT` is the theming enum. The modal list includes `'auto'`. |
+| v9 import                                | v10 name                | Note                                                               |
+| ---------------------------------------- | ----------------------- | ------------------------------------------------------------------ |
+| `Field` from `react-dropdowns`           | `ComboboxField`         | `Field` is the forms field wrapper.                                |
+| `IItemGroupProps` from `react-dropdowns` | `IMenuItemGroupProps`   | Matches `Menu.ItemGroup`.                                          |
+| `IItemProps` from `react-dropdowns`      | `IMenuItemProps`        | Matches `Menu.Item`.                                               |
+| `ILabelProps` from `react-dropdowns`     | `IComboboxLabelProps`   | `ILabelProps` is the forms label prop type.                        |
+| `IMessageProps` from `react-dropdowns`   | `IComboboxMessageProps` | `IMessageProps` is the forms message prop type.                    |
+| `IRowProps` from `react-grid`            | `IGridRowProps`         |                                                                    |
+| `IRowProps` from `react-tables`          | `ITableRowProps`        |                                                                    |
+| `PLACEMENT` from `react-modals`          | `MODAL_PLACEMENT`       | `PLACEMENT` is the theming enum. The modal list includes `'auto'`. |
 
 ```ts
 // Before
-import { Field, Tag } from '@zendeskgarden/react-dropdowns';
+import { Field } from '@zendeskgarden/react-dropdowns';
 
 // After
-import { ComboboxField, ComboboxTag } from '@zendeskgarden/react-components';
+import { ComboboxField } from '@zendeskgarden/react-components';
 ```
 
-> **Note:** Only `IRowProps` fails to compile if you forget to rename it. The
-> other old names still exist in the new package but refer to a different
-> export, so search for them by hand.
+> **Note:** Only `IItemGroupProps`, `IItemProps` and `IRowProps` fail to compile
+> if you forget to rename them. The other old names still exist in the new
+> package but refer to a different export, so search for them by hand.
 
 `VALIDATION` was the same constant in `react-dropdowns` and `react-forms`
 (dropdowns re-exported it from forms). It keeps its name. Change only the import
@@ -262,14 +271,20 @@ these components:
 
 #### Combobox
 
+- `Tag` and `ITagProps` from `react-dropdowns` have no combobox-specific export
+  in v10. `Combobox` renders the tags internally; customize them with the
+  `tagProps` of a `Combobox.Option`, use `Tag.Avatar` in `tagProps.children`,
+  and type them with `NonNullable<IOptionProps['tagProps']>`. Unmigrated `Tag`
+  and `ITagProps` imports still compile because they resolve to the standalone
+  tags exports: `Tag.Avatar` keeps working, but `ITagProps` is a different type.
 - The tag inside a multiselect `Combobox` renders
   `data-garden-id="dropdowns.combobox.tag"` instead of `tags.tag_view`. The
   standalone `Tag` keeps `tags.tag_view`. Update selectors and
   `theme.components['tags.tag_view']` overrides that target combobox tags.
-- `ComboboxTag` is **square by default** (the `Tag` itself is pill-shaped). The
+- Combobox tags are **square by default** (the `Tag` itself is pill-shaped). The
   `isPill` prop defaults to `false`. Pass `isPill` for the pill look.
-- The combobox sets the tag size, so a `size` in the `tagProps` of an `Option`
-  is dropped.
+- The combobox sets the tag size, so a `size` in the `tagProps` of a
+  `Combobox.Option` is dropped.
 
 #### MediaInput
 

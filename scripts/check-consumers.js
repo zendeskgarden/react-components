@@ -139,6 +139,9 @@ const svg = (
 
 const buttonProps: IButtonProps = { isPrimary: true, size: 'small' };
 const comboProps: IComboboxProps = { isMultiselectable: false };
+const tagProps: NonNullable<G.IOptionProps['tagProps']> = { removeLabel: 'r' };
+const menuItemProps: Partial<G.IMenuItemProps> = {};
+const menuItemGroupProps: Partial<G.IMenuItemGroupProps> = {};
 const modalProps: Partial<IModalProps> = { isLarge: true };
 const tooltipProps: Partial<ITooltipProps> = { placement: 'top' };
 const swatches = [[{ label: 'Black', value: '#000000' }]];
@@ -217,19 +220,24 @@ export const App = () => {
       <G.ComboboxField>
         <G.ComboboxField.Label>Label</G.ComboboxField.Label>
         <G.Combobox {...comboProps} onChange={change => change.type}>
-          <G.Option value="a">
-            <G.Option.Meta>m</G.Option.Meta>
-          </G.Option>
-          <G.OptGroup legend="g">
-            <G.Option value="b" />
-          </G.OptGroup>
+          <G.Combobox.Option
+            value="a"
+            tagProps={{
+              children: (
+                <G.Tag.Avatar>
+                  <img alt="" />
+                </G.Tag.Avatar>
+              ),
+              removeLabel: 'r'
+            }}
+          >
+            <G.Combobox.OptionMeta>m</G.Combobox.OptionMeta>
+          </G.Combobox.Option>
+          <G.Combobox.OptGroup legend="g">
+            <G.Combobox.Option value="b" tagProps={tagProps} />
+          </G.Combobox.OptGroup>
         </G.Combobox>
       </G.ComboboxField>
-      <G.ComboboxTag option={{ value: 'a' }}>
-        <G.ComboboxTag.Avatar>
-          <img alt="" />
-        </G.ComboboxTag.Avatar>
-      </G.ComboboxTag>
       <G.CursorPagination>
         <G.CursorPagination.First>F</G.CursorPagination.First>
         <G.CursorPagination.Previous>P</G.CursorPagination.Previous>
@@ -314,13 +322,13 @@ export const App = () => {
       <G.XXXL>x</G.XXXL>
       <G.MediaInput start={svg} />
       <G.Menu button="Menu" onChange={noop}>
-        <G.Item value="a">
-          <G.Item.Meta>m</G.Item.Meta>
-        </G.Item>
-        <G.Separator />
-        <G.ItemGroup legend="g">
-          <G.Item value="b" />
-        </G.ItemGroup>
+        <G.Menu.Item {...menuItemProps} value="a">
+          <G.Menu.ItemMeta>m</G.Menu.ItemMeta>
+        </G.Menu.Item>
+        <G.Menu.Separator />
+        <G.Menu.ItemGroup {...menuItemGroupProps} legend="g">
+          <G.Menu.Item value="b" />
+        </G.Menu.ItemGroup>
       </G.Menu>
       <G.Modal {...modalProps} onClose={noop}>
         <G.Modal.Header>H</G.Modal.Header>
@@ -479,6 +487,24 @@ export const Bad1 = () => <G.Button isNotAProp />;
 export const Bad2 = () => <G.Alert type="nope" />;
 // @ts-expect-error missing required prop
 export const Bad3 = () => <G.OffsetPagination />;
+// @ts-expect-error removed export
+export const Bad4 = () => <G.Item value="a" />;
+// @ts-expect-error removed export
+export const Bad5 = () => <G.ItemGroup />;
+// @ts-expect-error removed export
+export const Bad6 = () => <G.Separator />;
+// @ts-expect-error removed export
+export const Bad7 = () => <G.Option value="a" />;
+// @ts-expect-error removed export
+export const Bad8 = () => <G.OptGroup />;
+// @ts-expect-error removed export
+export const Bad9 = () => <G.ComboboxTag option={{ value: 'a' }} />;
+// @ts-expect-error removed export
+export type Bad10 = G.IItemProps;
+// @ts-expect-error removed export
+export type Bad11 = G.IItemGroupProps;
+// @ts-expect-error removed export
+export type Bad12 = G.IComboboxTagProps;
 `;
 
 /* styled-components 5 has no named `styled` export */

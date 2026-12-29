@@ -734,7 +734,7 @@ export interface IMenuProps extends HTMLAttributes<HTMLUListElement> {
   /** Sets the `z-index` of the menu */
   zIndex?: IListboxProps['zIndex'];
 }
-export interface IItemProps extends Omit<LiHTMLAttributes<HTMLLIElement>, 'value'> {
+export interface IMenuItemProps extends Omit<LiHTMLAttributes<HTMLLIElement>, 'value'> {
   /** Accepts an icon to display */
   icon?: ReactElement;
   /** Indicates that the item is not interactive */
@@ -754,7 +754,7 @@ export interface IItemProps extends Omit<LiHTMLAttributes<HTMLLIElement>, 'value
   /** Sets the unique value that is returned upon selection */
   value: string;
 }
-export interface IItemGroupProps extends Omit<LiHTMLAttributes<HTMLLIElement>, 'content'> {
+export interface IMenuItemGroupProps extends Omit<LiHTMLAttributes<HTMLLIElement>, 'content'> {
   /** Renders content for the item group (defaults to `legend` text) */
   content?: ReactNode;
   /** Accepts an icon to display */

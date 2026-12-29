@@ -8,7 +8,7 @@
 import { useCallback, useState } from 'react';
 import { useTheme } from 'styled-components';
 
-import { Avatar, Grid, IAvatarProps, IGardenTheme, Item, Menu } from '../../../../src/index';
+import { Avatar, Grid, IAvatarProps, IGardenTheme, Menu } from '../../../../src/index';
 import { getColor } from '../../../../src/theming/utils/getColor';
 
 const items: {
@@ -61,7 +61,7 @@ export const MenuStory = ({ isCompact }: IArgs) => {
         <Grid.Col textAlign="center" alignSelf="center">
           <Menu button="Demo" isCompact={isCompact} onChange={onChange}>
             {items.map(item => (
-              <Item
+              <Menu.Item
                 key={item.value}
                 value={item.value}
                 icon={
@@ -85,8 +85,8 @@ export const MenuStory = ({ isCompact }: IArgs) => {
                 }
               >
                 {item.label}
-                <Item.Meta>{item.value}@zendesk.garden</Item.Meta>
-              </Item>
+                <Menu.ItemMeta>{item.value}@zendesk.garden</Menu.ItemMeta>
+              </Menu.Item>
             ))}
           </Menu>
         </Grid.Col>

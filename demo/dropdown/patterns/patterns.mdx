@@ -9,18 +9,18 @@ import * as Stories from './patterns.stories';
 
 ### Listbox
 
-A `Combobox` with `<Option type="next">` can be controlled to enable nested
-listbox behavior. The nested listbox will then need an `<Option
-type="previous">` to allow backwards navigation to the previous listbox. Use
-`<Option type="next" hasSelection>` to indicate that the nested listbox contains
-one or more selected options.
+A `Combobox` with `<Combobox.Option type="next">` can be controlled to enable
+nested listbox behavior. The nested listbox will then need a
+`<Combobox.Option type="previous">` to allow backwards navigation to the
+previous listbox. Use `<Combobox.Option type="next" hasSelection>` to indicate
+that the nested listbox contains one or more selected options.
 
 ### Menu
 
-Adding an `Item` with `type="next"` will enable nested menu behavior. It can be
-implemented with or without controlled focus. The subsequent nested menu will
-then need an `Item` with `type="previous"` to allow backwards navigation to the
-previous menu.
+Adding a `Menu.Item` with `type="next"` will enable nested menu behavior. It can
+be implemented with or without controlled focus. The subsequent nested menu will
+then need a `Menu.Item` with `type="previous"` to allow backwards navigation to
+the previous menu.
 
 <Canvas>
   <Story of={Stories.Nested} />

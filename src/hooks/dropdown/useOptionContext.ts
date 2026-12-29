@@ -13,7 +13,7 @@ export const useOptionContext = () => {
   const context = useContext(OptionContext);
 
   if (!context) {
-    throw new Error('Error: this component must be rendered within an <Option>.');
+    throw new Error('Error: this component must be rendered within a <Combobox.Option>.');
   }
 
   return context;

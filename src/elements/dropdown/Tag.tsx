@@ -17,7 +17,6 @@ import { IComboboxTagProps, ITagProps } from '../../types/elements';
 import { StyledTag } from '../../views/dropdown/StyledTag';
 import { Close } from '../tag/Close';
 import { COMPONENT_IDS } from '../utils';
-import { TagAvatar } from './TagAvatar';
 
 const TagComponent = forwardRef<HTMLDivElement, IComboboxTagProps>(
   (
@@ -37,8 +36,7 @@ const TagComponent = forwardRef<HTMLDivElement, IComboboxTagProps>(
     const { getTagProps, isCompact, removeSelection } = useComboboxContext();
     const text = option.label || option.value;
     const ariaLabel = useText(
-      /* eslint-disable-next-line @typescript-eslint/no-use-before-define */
-      Tag,
+      TagComponent,
       props,
       'aria-label',
       `${text}, press delete or backspace to remove`,
@@ -108,8 +106,4 @@ TagComponent.propTypes = {
 /**
  * @extends HTMLAttributes<HTMLDivElement>
  */
-export const Tag = TagComponent as typeof TagComponent & {
-  Avatar: typeof TagAvatar;
-};
-
-Tag.Avatar = TagAvatar;
+export const Tag = TagComponent;

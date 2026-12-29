@@ -15,7 +15,6 @@ import {
   Grid,
   IToast,
   IToastOptions,
-  Item,
   Menu,
   Notification,
   useToast
@@ -80,9 +79,9 @@ export const ToastStory = ({ children, ...args }: IArgs) => {
             button="Remove"
           >
             {toasts.map(toast => (
-              <Item key={toast.id} value={toast.id} type="danger" icon={<IconRemove />}>
+              <Menu.Item key={toast.id} value={toast.id} type="danger" icon={<IconRemove />}>
                 {toast.id}
-              </Item>
+              </Menu.Item>
             ))}
           </Menu>
         </Grid.Col>

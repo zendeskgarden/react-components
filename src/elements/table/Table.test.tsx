@@ -9,7 +9,6 @@ import { act } from '@testing-library/react';
 import { createRef } from 'react';
 
 import { render } from '../../test/render';
-import { Item } from '../dropdown/Item';
 import { Menu } from '../dropdown/Menu';
 import { Tooltip } from '../tooltip/Tooltip';
 import { Body } from './Body';
@@ -45,7 +44,7 @@ describe('Table', () => {
   it('keeps the width of a menu inside the table', async () => {
     const menu = (
       <Menu button="trigger" isExpanded>
-        <Item value="item">Item</Item>
+        <Menu.Item value="item">Item</Menu.Item>
       </Menu>
     );
     const { container } = render(

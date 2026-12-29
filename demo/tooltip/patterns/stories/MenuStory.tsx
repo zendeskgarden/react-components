@@ -15,7 +15,6 @@ import {
   IconButton,
   IMenuProps,
   ITooltipProps,
-  Item,
   Menu,
   Tooltip
 } from '../../../../src/index';
@@ -58,9 +57,9 @@ export const MenuStory = ({ appendToNode, placement }: IArgs) => (
           }
           placement={placement}
         >
-          <Item value="One" />
-          <Item value="Two" />
-          <Item value="Three" />
+          <Menu.Item value="One" />
+          <Menu.Item value="Two" />
+          <Menu.Item value="Three" />
         </Menu>
       </Grid.Col>
     </Grid.Row>

@@ -13,7 +13,7 @@ export const useItemContext = () => {
   const context = useContext(ItemContext);
 
   if (!context) {
-    throw new Error('Error: this component must be rendered within an <Item>.');
+    throw new Error('Error: this component must be rendered within a <Menu.Item>.');
   }
 
   return context;

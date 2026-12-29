@@ -5,9 +5,9 @@
  * found at http://www.apache.org/licenses/LICENSE-2.0.
  */
 
-import { IItemProps, IOptGroupProps, IOptionProps } from '../../../../src/index';
+import { IMenuItemProps, IOptGroupProps, IOptionProps } from '../../../../src/index';
 
-export interface IItem extends IItemProps {
+export interface IItem extends IMenuItemProps {
   isSeparator?: boolean;
 }
 

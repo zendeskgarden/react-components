@@ -15,7 +15,6 @@ import { IOptionProps } from '../../types/elements';
 import { StyledOption } from '../../views/dropdown/StyledOption';
 import { Combobox } from './Combobox';
 import { Field } from './Field';
-import { Option } from './Option';
 
 interface ITestOptionProps extends Partial<IOptionProps> {
   optionTestId?: string;
@@ -25,7 +24,7 @@ const TestOption = forwardRef<HTMLLIElement, ITestOptionProps>(
   ({ optionTestId = 'option', value = 'test', tagProps, children, ...props }, ref) => (
     <Field>
       <Combobox defaultExpanded isMultiselectable>
-        <Option
+        <Combobox.Option
           data-test-id={optionTestId}
           tagProps={{ 'data-test-id': 'tag', ...tagProps } as HTMLAttributes<HTMLDivElement>}
           value={value}
@@ -33,7 +32,7 @@ const TestOption = forwardRef<HTMLLIElement, ITestOptionProps>(
           ref={ref}
         >
           {children}
-        </Option>
+        </Combobox.Option>
       </Combobox>
     </Field>
   )
@@ -41,14 +40,14 @@ const TestOption = forwardRef<HTMLLIElement, ITestOptionProps>(
 
 TestOption.displayName = 'TestOption';
 
-describe('Option', () => {
+describe('Combobox.Option', () => {
   it('throws if rendered outside of a Combobox component', () => {
     const originalError = console.error;
 
     console.error = vi.fn();
 
     expect(() => {
-      render(<Option value="value" />);
+      render(<Combobox.Option value="value" />);
     }).toThrow('Error: this component must be rendered within a <Combobox>.');
 
     console.error = originalError;
@@ -205,15 +204,15 @@ describe('Option', () => {
     });
   });
 
-  describe('Option.Meta', () => {
-    it('throws if rendered outside of an Option component', () => {
+  describe('Combobox.OptionMeta', () => {
+    it('throws if rendered outside of a Combobox.Option component', () => {
       const originalError = console.error;
 
       console.error = vi.fn();
 
       expect(() => {
-        render(<Option.Meta />);
-      }).toThrow('Error: this component must be rendered within an <Option>.');
+        render(<Combobox.OptionMeta />);
+      }).toThrow('Error: this component must be rendered within a <Combobox.Option>.');
 
       console.error = originalError;
     });
@@ -221,7 +220,7 @@ describe('Option', () => {
     it('renders as expected', () => {
       const { getByTestId } = render(
         <TestOption>
-          <Option.Meta data-test-id="meta">Meta</Option.Meta>
+          <Combobox.OptionMeta data-test-id="meta">Meta</Combobox.OptionMeta>
         </TestOption>
       );
       const meta = getByTestId('meta');

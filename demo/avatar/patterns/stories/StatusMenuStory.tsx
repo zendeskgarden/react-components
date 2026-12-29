@@ -13,7 +13,6 @@ import {
   Grid,
   IconButton,
   IStatusIndicatorProps,
-  Item,
   Menu,
   StatusIndicator
 } from '../../../../src/index';
@@ -50,26 +49,26 @@ export const StatusMenuStory = ({ isCompact, type }: IArgs) => {
             onChange={onChange}
             isCompact={isCompact}
           >
-            <Item value="offline">
+            <Menu.Item value="offline">
               <StatusIndicator aria-label={null} isCompact={isCompact} type="offline">
                 Offline
               </StatusIndicator>
-            </Item>
-            <Item value="available">
+            </Menu.Item>
+            <Menu.Item value="available">
               <StatusIndicator aria-label={null} isCompact={isCompact} type="available">
                 Online
               </StatusIndicator>
-            </Item>
-            <Item value="transfers">
+            </Menu.Item>
+            <Menu.Item value="transfers">
               <StatusIndicator aria-label={null} isCompact={isCompact} type="transfers">
                 Transfers only
               </StatusIndicator>
-            </Item>
-            <Item value="away">
+            </Menu.Item>
+            <Menu.Item value="away">
               <StatusIndicator aria-label={null} isCompact={isCompact} type="away">
                 Away
               </StatusIndicator>
-            </Item>
+            </Menu.Item>
           </Menu>
         </Grid.Col>
       </Grid.Row>

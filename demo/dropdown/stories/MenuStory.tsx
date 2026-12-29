@@ -8,24 +8,15 @@
 import LeafIcon from 'svg-icons-legacy/src/16/leaf-stroke.svg';
 import CartIcon from 'svg-icons-legacy/src/16/shopping-cart-stroke.svg';
 
-import {
-  Grid,
-  IButtonProps,
-  IMenuProps,
-  IconButton,
-  Item,
-  ItemGroup,
-  Menu,
-  Separator
-} from '../../../src/index';
+import { Grid, IButtonProps, IMenuProps, IconButton, Menu } from '../../../src/index';
 import { ButtonType, IItem, Items } from './types';
 
 const MenuItem = ({ icon, meta, ...item }: IItem) => {
   return (
-    <Item {...item} icon={icon ? <LeafIcon /> : undefined}>
+    <Menu.Item {...item} icon={icon ? <LeafIcon /> : undefined}>
       {item.label}
-      {!!meta && <Item.Meta>{meta}</Item.Meta>}
-    </Item>
+      {!!meta && <Menu.ItemMeta>{meta}</Menu.ItemMeta>}
+    </Menu.Item>
   );
 };
 
@@ -54,7 +45,7 @@ export const MenuStory = ({ button, items, label, ...args }: IArgs) => {
               {items.map(item => {
                 if ('items' in item) {
                   return (
-                    <ItemGroup
+                    <Menu.ItemGroup
                       legend={item.legend}
                       aria-label={item['aria-label']}
                       key={item.legend || item['aria-label']}
@@ -64,12 +55,12 @@ export const MenuStory = ({ button, items, label, ...args }: IArgs) => {
                       {item.items.map(groupItem => (
                         <MenuItem key={groupItem.value} {...groupItem} />
                       ))}
-                    </ItemGroup>
+                    </Menu.ItemGroup>
                   );
                 }
 
                 if ('isSeparator' in item) {
-                  return <Separator key={item.value} />;
+                  return <Menu.Separator key={item.value} />;
                 }
 
                 return <MenuItem key={item.value} {...item} />;

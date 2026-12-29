@@ -27,7 +27,7 @@ const OptionMetaComponent = forwardRef<HTMLDivElement, HTMLAttributes<HTMLDivEle
   }
 );
 
-OptionMetaComponent.displayName = 'Option.Meta';
+OptionMetaComponent.displayName = 'Combobox.OptionMeta';
 
 /**
  * @extends HTMLAttributes<HTMLDivElement>

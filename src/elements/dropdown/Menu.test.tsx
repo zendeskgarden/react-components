@@ -15,10 +15,7 @@ import PALETTE from '../../theming/elements/palette';
 import DEFAULT_THEME from '../../theming/elements/theme';
 import { getColor } from '../../theming/utils/getColor';
 import { IMenuProps } from '../../types/elements';
-import { Item } from './Item';
-import { ItemGroup } from './ItemGroup';
 import { Menu } from './Menu';
-import { Separator } from './Separator';
 
 interface TestMenuProps extends Omit<IMenuProps, 'button'> {
   button?: IMenuProps['button'];
@@ -60,7 +57,7 @@ describe('Menu', () => {
   it('renders in rtl', async () => {
     const { getByTestId } = render(
       <TestMenu>
-        <Item value="item" />
+        <Menu.Item value="item" />
       </TestMenu>,
       {
         theme: RTL_THEME
@@ -129,7 +126,7 @@ describe('Menu', () => {
   it('applies `defaultExpanded`', async () => {
     const { getByText } = render(
       <TestMenu defaultExpanded>
-        <Item value="Flower" />
+        <Menu.Item value="Flower" />
       </TestMenu>
     );
 
@@ -142,15 +139,15 @@ describe('Menu', () => {
   it('applies `defaultFocusedValue` after a keyboard event opens the menu', async () => {
     const { getByTestId, getByRole } = render(
       <TestMenu defaultFocusedValue="Cactus">
-        <Item value="Flower" data-test-id="item-01">
+        <Menu.Item value="Flower" data-test-id="item-01">
           Flower
-          <Item.Meta>Smooth</Item.Meta>
-        </Item>
-        <Separator />
-        <Item value="Cactus" data-test-id="item-02">
+          <Menu.ItemMeta>Smooth</Menu.ItemMeta>
+        </Menu.Item>
+        <Menu.Separator />
+        <Menu.Item value="Cactus" data-test-id="item-02">
           Cactus
-          <Item.Meta>Pointy</Item.Meta>
-        </Item>
+          <Menu.ItemMeta>Pointy</Menu.ItemMeta>
+        </Menu.Item>
       </TestMenu>
     );
 
@@ -179,8 +176,8 @@ describe('Menu', () => {
 
     const { getByTestId } = render(
       <TestMenu isCompact isExpanded button={renderButton}>
-        <Item value="Flower" data-test-id="item-01" />
-        <Item value="Cactus" data-test-id="item-02" />
+        <Menu.Item value="Flower" data-test-id="item-01" />
+        <Menu.Item value="Cactus" data-test-id="item-02" />
       </TestMenu>
     );
 
@@ -213,9 +210,9 @@ describe('Menu', () => {
     const { getByRole } = render(
       <TestMenu maxHeight="100px" defaultExpanded>
         {['Apple', 'Cherry', 'Aster', 'Daisy', 'Ivy', 'Poppy'].map(item => (
-          <Item value={item} key={item}>
+          <Menu.Item value={item} key={item}>
             {item}
-          </Item>
+          </Menu.Item>
         ))}
       </TestMenu>
     );
@@ -230,9 +227,9 @@ describe('Menu', () => {
     const { getByRole } = render(
       <TestMenu minHeight="150px" defaultExpanded>
         {['Apple', 'Cherry', 'Aster', 'Daisy', 'Ivy', 'Poppy'].map(item => (
-          <Item value={item} key={item}>
+          <Menu.Item value={item} key={item}>
             {item}
-          </Item>
+          </Menu.Item>
         ))}
       </TestMenu>
     );
@@ -246,7 +243,7 @@ describe('Menu', () => {
   it('renders with correct `zIndex`', async () => {
     const { getByRole } = render(
       <TestMenu zIndex={50} defaultExpanded>
-        <Item value="item-01">Apple</Item>
+        <Menu.Item value="item-01">Apple</Menu.Item>
       </TestMenu>
     );
 
@@ -259,7 +256,7 @@ describe('Menu', () => {
   it('keeps its padding over the wrapper menu styles', async () => {
     const { getByRole } = render(
       <TestMenu defaultExpanded>
-        <Item value="item-01" />
+        <Menu.Item value="item-01" />
       </TestMenu>
     );
 
@@ -276,14 +273,14 @@ describe('Menu', () => {
   it('separates rows with a gap, except at the start and around separators', async () => {
     const { getByTestId } = render(
       <TestMenu defaultExpanded>
-        <Item value="item-01" data-test-id="first" />
-        <Item value="item-02" data-test-id="second" />
-        <Separator data-test-id="separator" />
-        <Item value="item-03" data-test-id="after-separator" />
-        <Item value="item-04" href="#" data-test-id="link" />
-        <ItemGroup legend="Plants" data-test-id="group">
-          <Item value="Flower" />
-        </ItemGroup>
+        <Menu.Item value="item-01" data-test-id="first" />
+        <Menu.Item value="item-02" data-test-id="second" />
+        <Menu.Separator data-test-id="separator" />
+        <Menu.Item value="item-03" data-test-id="after-separator" />
+        <Menu.Item value="item-04" href="#" data-test-id="link" />
+        <Menu.ItemGroup legend="Plants" data-test-id="group">
+          <Menu.Item value="Flower" />
+        </Menu.ItemGroup>
       </TestMenu>
     );
 
@@ -299,13 +296,13 @@ describe('Menu', () => {
     expect(gap('group')).toBe('2px');
   });
 
-  describe('Item', () => {
+  describe('Menu.Item', () => {
     it('renders with icon', async () => {
       const { getByTestId } = render(
         <TestMenu defaultExpanded>
-          <Item value="item-01" icon={<svg data-test-id="icon" />} data-test-id="item">
+          <Menu.Item value="item-01" icon={<svg data-test-id="icon" />} data-test-id="item">
             Apple
-          </Item>
+          </Menu.Item>
         </TestMenu>
       );
 
@@ -320,9 +317,9 @@ describe('Menu', () => {
     it('renders as disabled', async () => {
       const { getByTestId } = render(
         <TestMenu defaultExpanded>
-          <Item value="item-01" isDisabled data-test-id="item">
+          <Menu.Item value="item-01" isDisabled data-test-id="item">
             Apple
-          </Item>
+          </Menu.Item>
         </TestMenu>
       );
 
@@ -335,9 +332,9 @@ describe('Menu', () => {
     it('renders as "next" type', async () => {
       const { getByTestId } = render(
         <TestMenu defaultExpanded>
-          <Item value="item-01" type="next" data-test-id="item">
+          <Menu.Item value="item-01" type="next" data-test-id="item">
             Apple
-          </Item>
+          </Menu.Item>
         </TestMenu>
       );
 
@@ -350,9 +347,9 @@ describe('Menu', () => {
     it('renders as "previous" type', async () => {
       const { getByTestId } = render(
         <TestMenu defaultExpanded>
-          <Item value="item-01" type="previous" data-test-id="item">
+          <Menu.Item value="item-01" type="previous" data-test-id="item">
             Apple
-          </Item>
+          </Menu.Item>
         </TestMenu>
       );
 
@@ -365,9 +362,9 @@ describe('Menu', () => {
     it('renders as "danger" type', async () => {
       const { getByTestId } = render(
         <TestMenu defaultExpanded>
-          <Item value="item-01" type="danger" data-test-id="item">
+          <Menu.Item value="item-01" type="danger" data-test-id="item">
             Apple
-          </Item>
+          </Menu.Item>
         </TestMenu>
       );
 
@@ -382,9 +379,9 @@ describe('Menu', () => {
     it('renders as "add" type', async () => {
       const { getByTestId } = render(
         <TestMenu defaultExpanded>
-          <Item value="item-01" type="add" data-test-id="item">
+          <Menu.Item value="item-01" type="add" data-test-id="item">
             Apple
-          </Item>
+          </Menu.Item>
         </TestMenu>
       );
 
@@ -397,9 +394,9 @@ describe('Menu', () => {
     it('has rounded corners', async () => {
       const { getByTestId } = render(
         <TestMenu defaultExpanded>
-          <Item value="item-01" data-test-id="item">
+          <Menu.Item value="item-01" data-test-id="item">
             Apple
-          </Item>
+          </Menu.Item>
         </TestMenu>
       );
 
@@ -414,9 +411,9 @@ describe('Menu', () => {
     it('renders a stripe on the active item', async () => {
       const { getByTestId } = render(
         <TestMenu defaultExpanded focusedValue="item-01">
-          <Item value="item-01" data-test-id="item">
+          <Menu.Item value="item-01" data-test-id="item">
             Apple
-          </Item>
+          </Menu.Item>
         </TestMenu>
       );
 
@@ -444,9 +441,9 @@ describe('Menu', () => {
     it('renders the stripe on the active item in rtl', async () => {
       const { getByTestId } = render(
         <TestMenu defaultExpanded focusedValue="item-01">
-          <Item value="item-01" data-test-id="item">
+          <Menu.Item value="item-01" data-test-id="item">
             Apple
-          </Item>
+          </Menu.Item>
         </TestMenu>,
         { theme: RTL_THEME }
       );
@@ -461,9 +458,9 @@ describe('Menu', () => {
     it('does not render a stripe on a disabled item', async () => {
       const { getByTestId } = render(
         <TestMenu defaultExpanded focusedValue="item-01">
-          <Item value="item-01" isDisabled data-test-id="item">
+          <Menu.Item value="item-01" isDisabled data-test-id="item">
             Apple
-          </Item>
+          </Menu.Item>
         </TestMenu>
       );
 
@@ -477,10 +474,10 @@ describe('Menu', () => {
     it('applies `items` with default selection', async () => {
       const { getByTestId } = render(
         <TestMenu defaultExpanded defaultFocusedValue="Cactus">
-          <ItemGroup legend="Plants" type="checkbox">
-            <Item value="Flower" data-test-id="flower" />
-            <Item value="Cactus" data-test-id="cactus" isSelected />
-          </ItemGroup>
+          <Menu.ItemGroup legend="Plants" type="checkbox">
+            <Menu.Item value="Flower" data-test-id="flower" />
+            <Menu.Item value="Cactus" data-test-id="cactus" isSelected />
+          </Menu.ItemGroup>
         </TestMenu>
       );
 
@@ -493,14 +490,30 @@ describe('Menu', () => {
     });
   });
 
-  describe('ItemGroup', () => {
+  describe('Menu.ItemMeta', () => {
+    it('throws if rendered outside of a Menu.Item component', () => {
+      const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+
+      expect(() => {
+        render(
+          <TestMenu defaultExpanded>
+            <Menu.ItemMeta>Meta</Menu.ItemMeta>
+          </TestMenu>
+        );
+      }).toThrow('Error: this component must be rendered within a <Menu.Item>.');
+
+      consoleSpy.mockRestore();
+    });
+  });
+
+  describe('Menu.ItemGroup', () => {
     it('renders with legend', async () => {
       const { getByText } = render(
         <TestMenu defaultExpanded>
-          <ItemGroup legend="Plants">
-            <Item value="Flower" />
-            <Item value="Cactus" />
-          </ItemGroup>
+          <Menu.ItemGroup legend="Plants">
+            <Menu.Item value="Flower" />
+            <Menu.Item value="Cactus" />
+          </Menu.ItemGroup>
         </TestMenu>
       );
 
@@ -513,10 +526,10 @@ describe('Menu', () => {
     it('renders separator with legend', async () => {
       const { getByRole } = render(
         <TestMenu defaultExpanded>
-          <ItemGroup data-test-id="group" legend="Plants">
-            <Item value="Flower" />
-            <Item value="Cactus" />
-          </ItemGroup>
+          <Menu.ItemGroup data-test-id="group" legend="Plants">
+            <Menu.Item value="Flower" />
+            <Menu.Item value="Cactus" />
+          </Menu.ItemGroup>
         </TestMenu>
       );
 
@@ -530,9 +543,9 @@ describe('Menu', () => {
     it('rounds the legend and not the group', async () => {
       const { getByTestId, getByText } = render(
         <TestMenu defaultExpanded>
-          <ItemGroup data-test-id="group" legend="Plants">
-            <Item value="Flower" />
-          </ItemGroup>
+          <Menu.ItemGroup data-test-id="group" legend="Plants">
+            <Menu.Item value="Flower" />
+          </Menu.ItemGroup>
         </TestMenu>
       );
 
@@ -548,12 +561,12 @@ describe('Menu', () => {
     it('separates the rows of a group with a gap, except around separators', async () => {
       const { getByTestId } = render(
         <TestMenu defaultExpanded>
-          <ItemGroup legend="Plants">
-            <Item value="Flower" data-test-id="first" />
-            <Item value="Cactus" data-test-id="second" />
-            <Separator data-test-id="separator" />
-            <Item value="Fern" data-test-id="after-separator" />
-          </ItemGroup>
+          <Menu.ItemGroup legend="Plants">
+            <Menu.Item value="Flower" data-test-id="first" />
+            <Menu.Item value="Cactus" data-test-id="second" />
+            <Menu.Separator data-test-id="separator" />
+            <Menu.Item value="Fern" data-test-id="after-separator" />
+          </Menu.ItemGroup>
         </TestMenu>
       );
 
@@ -570,10 +583,10 @@ describe('Menu', () => {
     it('renders with aria-label', async () => {
       const { getByRole } = render(
         <TestMenu defaultExpanded>
-          <ItemGroup data-test-id="group" type="checkbox" aria-label="Select a plant">
-            <Item value="Flower" />
-            <Item value="Cactus" />
-          </ItemGroup>
+          <Menu.ItemGroup data-test-id="group" type="checkbox" aria-label="Select a plant">
+            <Menu.Item value="Flower" />
+            <Menu.Item value="Cactus" />
+          </Menu.ItemGroup>
         </TestMenu>
       );
 
@@ -586,10 +599,10 @@ describe('Menu', () => {
     it('renders with legend icon', async () => {
       const { getByTestId } = render(
         <TestMenu defaultExpanded>
-          <ItemGroup icon={<svg data-test-id="icon" />} legend="Plants">
-            <Item value="Flower" />
-            <Item value="Cactus" />
-          </ItemGroup>
+          <Menu.ItemGroup icon={<svg data-test-id="icon" />} legend="Plants">
+            <Menu.Item value="Flower" />
+            <Menu.Item value="Cactus" />
+          </Menu.ItemGroup>
         </TestMenu>
       );
 
@@ -602,10 +615,10 @@ describe('Menu', () => {
     it('overrides label with content if provided', async () => {
       const { getByText } = render(
         <TestMenu defaultExpanded>
-          <ItemGroup legend="Plants" content="stnalP">
-            <Item value="Flower" />
-            <Item value="Cactus" />
-          </ItemGroup>
+          <Menu.ItemGroup legend="Plants" content="stnalP">
+            <Menu.Item value="Flower" />
+            <Menu.Item value="Cactus" />
+          </Menu.ItemGroup>
         </TestMenu>
       );
 
@@ -618,10 +631,10 @@ describe('Menu', () => {
     it('does not render icon without visual label', async () => {
       const { queryByTestId } = render(
         <TestMenu defaultExpanded>
-          <ItemGroup icon={<svg data-test-id="group-icon" />} aria-label="Plants">
-            <Item value="Flower" />
-            <Item value="Cactus" />
-          </ItemGroup>
+          <Menu.ItemGroup icon={<svg data-test-id="group-icon" />} aria-label="Plants">
+            <Menu.Item value="Flower" />
+            <Menu.Item value="Cactus" />
+          </Menu.ItemGroup>
         </TestMenu>
       );
 
@@ -634,10 +647,10 @@ describe('Menu', () => {
     it('renders icon with content', async () => {
       const { getByTestId } = render(
         <TestMenu defaultExpanded>
-          <ItemGroup icon={<svg data-test-id="group-icon" />} legend="Plants">
-            <Item value="Flower" />
-            <Item value="Cactus" />
-          </ItemGroup>
+          <Menu.ItemGroup icon={<svg data-test-id="group-icon" />} legend="Plants">
+            <Menu.Item value="Flower" />
+            <Menu.Item value="Cactus" />
+          </Menu.ItemGroup>
         </TestMenu>
       );
 
@@ -653,13 +666,13 @@ describe('Menu', () => {
    * hooked up correctly and in the correct places, rather
    * than exhaustive functional tests
    */
-  describe('Separator', () => {
+  describe('Menu.Separator', () => {
     it('has horizontal margin', async () => {
       const { getByTestId } = render(
         <TestMenu defaultExpanded>
-          <Item value="item-01" />
-          <Separator data-test-id="separator" />
-          <Item value="item-02" />
+          <Menu.Item value="item-01" />
+          <Menu.Separator data-test-id="separator" />
+          <Menu.Item value="item-02" />
         </TestMenu>
       );
 
@@ -681,8 +694,8 @@ describe('Menu', () => {
     it('opens menu on button click', async () => {
       const { queryByTestId, getByRole } = render(
         <TestMenu>
-          <Item value="Flower" data-test-id="item-01" />
-          <Item value="Cactus" />
+          <Menu.Item value="Flower" data-test-id="item-01" />
+          <Menu.Item value="Cactus" />
         </TestMenu>
       );
 
@@ -697,10 +710,10 @@ describe('Menu', () => {
     });
 
     it('closes menu on item click', async () => {
-      const { queryByTestId, getByTestId, getByRole } = render(
+      const { getByTestId, getByRole, queryByRole } = render(
         <TestMenu>
-          <Item value="Flower" data-test-id="item-01" />
-          <Item value="Cactus" />
+          <Menu.Item value="Flower" data-test-id="item-01" />
+          <Menu.Item value="Cactus" />
         </TestMenu>
       );
 
@@ -713,22 +726,24 @@ describe('Menu', () => {
 
       const item = getByTestId('item-01')!;
 
-      expect(item).not.toBeNull();
+      expect(button).toHaveAttribute('aria-expanded', 'true');
+      expect(queryByRole('menuitem', { name: 'Flower' })).toBe(item);
 
       await act(async () => {
         await user.click(item);
       });
 
-      expect(queryByTestId('item')).toBeNull();
+      expect(button).toHaveAttribute('aria-expanded', 'false');
+      expect(queryByRole('menuitem', { name: 'Flower' })).toBeNull();
     });
 
     it('correctly selects checkbox item', async () => {
       const { getByTestId } = render(
         <TestMenu isExpanded>
-          <ItemGroup type="checkbox" aria-label="Plants">
-            <Item value="Flower" data-test-id="flower" />
-            <Item value="Cactus" />
-          </ItemGroup>
+          <Menu.ItemGroup type="checkbox" aria-label="Plants">
+            <Menu.Item value="Flower" data-test-id="flower" />
+            <Menu.Item value="Cactus" />
+          </Menu.ItemGroup>
         </TestMenu>
       );
 
@@ -745,10 +760,10 @@ describe('Menu', () => {
     it('correctly selects radio item', async () => {
       const { getByTestId } = render(
         <TestMenu isExpanded>
-          <ItemGroup type="radio" aria-label="Plants">
-            <Item value="Flower" name="plants" data-test-id="flower" />
-            <Item value="Cactus" name="plants" />
-          </ItemGroup>
+          <Menu.ItemGroup type="radio" aria-label="Plants">
+            <Menu.Item value="Flower" name="plants" data-test-id="flower" />
+            <Menu.Item value="Cactus" name="plants" />
+          </Menu.ItemGroup>
         </TestMenu>
       );
 
@@ -765,10 +780,10 @@ describe('Menu', () => {
     it('correctly moves radio item selection', async () => {
       const { getByTestId } = render(
         <TestMenu isExpanded>
-          <ItemGroup type="radio" aria-label="Plants">
-            <Item value="Flower" name="plants" data-test-id="flower" />
-            <Item value="Cactus" name="plants" data-test-id="cactus" />
-          </ItemGroup>
+          <Menu.ItemGroup type="radio" aria-label="Plants">
+            <Menu.Item value="Flower" name="plants" data-test-id="flower" />
+            <Menu.Item value="Cactus" name="plants" data-test-id="cactus" />
+          </Menu.ItemGroup>
         </TestMenu>
       );
 
@@ -793,7 +808,7 @@ describe('Menu', () => {
     it('renders with `fallbackPlacements`', async () => {
       const { getByRole } = render(
         <TestMenu defaultExpanded fallbackPlacements={['top-start']}>
-          <Item value="item" />
+          <Menu.Item value="item" />
         </TestMenu>
       );
 
@@ -813,8 +828,8 @@ describe('Menu', () => {
     it('calls onChange as expected', async () => {
       const { getByRole, getByTestId } = render(
         <TestMenu isExpanded focusedValue="Cactus" onChange={handleChange}>
-          <Item value="Flower" data-test-id="flower" />
-          <Item value="Cactus" />
+          <Menu.Item value="Flower" data-test-id="flower" />
+          <Menu.Item value="Cactus" />
         </TestMenu>
       );
 
@@ -835,8 +850,8 @@ describe('Menu', () => {
     it('handles `focusedValue` and `isExpanded` as expected', async () => {
       const { getByTestId, getByRole } = render(
         <TestMenu isExpanded focusedValue="Cactus">
-          <Item value="Flower" />
-          <Item value="Cactus" data-test-id="cactus" />
+          <Menu.Item value="Flower" />
+          <Menu.Item value="Cactus" data-test-id="cactus" />
         </TestMenu>
       );
 
@@ -856,11 +871,11 @@ describe('Menu', () => {
             { value: 'Grape', type: 'checkbox' }
           ]}
         >
-          <ItemGroup type="checkbox" aria-label="Fruits">
-            <Item value="Apple" data-test-id="apple" />
-            <Item value="Orange" />
-            <Item value="Grape" data-test-id="grape" />
-          </ItemGroup>
+          <Menu.ItemGroup type="checkbox" aria-label="Fruits">
+            <Menu.Item value="Apple" data-test-id="apple" />
+            <Menu.Item value="Orange" />
+            <Menu.Item value="Grape" data-test-id="grape" />
+          </Menu.ItemGroup>
         </TestMenu>
       );
 
@@ -885,9 +900,9 @@ describe('Menu', () => {
     it('renders with href as anchor tag', async () => {
       const { getByTestId } = render(
         <TestMenu defaultExpanded>
-          <Item value="item-01" href="https://example.com" isExternal data-test-id="item">
+          <Menu.Item value="item-01" href="https://example.com" isExternal data-test-id="item">
             Example Link
-          </Item>
+          </Menu.Item>
         </TestMenu>
       );
       await floating();
@@ -904,9 +919,9 @@ describe('Menu', () => {
     it('has rounded corners and an active stripe', async () => {
       const { getByTestId, rerender } = render(
         <TestMenu defaultExpanded>
-          <Item value="item-01" href="https://example.com" data-test-id="item">
+          <Menu.Item value="item-01" href="https://example.com" data-test-id="item">
             Example Link
-          </Item>
+          </Menu.Item>
         </TestMenu>
       );
 
@@ -918,9 +933,9 @@ describe('Menu', () => {
 
       rerender(
         <TestMenu defaultExpanded focusedValue="item-01">
-          <Item value="item-01" href="https://example.com" data-test-id="item">
+          <Menu.Item value="item-01" href="https://example.com" data-test-id="item">
             Example Link
-          </Item>
+          </Menu.Item>
         </TestMenu>
       );
       await floating();
@@ -936,9 +951,14 @@ describe('Menu', () => {
     it('renders with isExternal=false correctly', async () => {
       const { getByTestId } = render(
         <TestMenu defaultExpanded>
-          <Item value="item-01" href="https://example.com" isExternal={false} data-test-id="item">
+          <Menu.Item
+            value="item-01"
+            href="https://example.com"
+            isExternal={false}
+            data-test-id="item"
+          >
             Internal Link
-          </Item>
+          </Menu.Item>
         </TestMenu>
       );
       await floating();
@@ -955,9 +975,9 @@ describe('Menu', () => {
     it('renders with isSelected correctly', async () => {
       const { getByTestId } = render(
         <TestMenu defaultExpanded>
-          <Item value="item-01" href="https://example.com" isSelected data-test-id="item">
+          <Menu.Item value="item-01" href="https://example.com" isSelected data-test-id="item">
             Example Link
-          </Item>
+          </Menu.Item>
         </TestMenu>
       );
       await floating();
@@ -971,12 +991,12 @@ describe('Menu', () => {
     it('renders with controlled selection correctly', async () => {
       const { getByTestId } = render(
         <TestMenu defaultExpanded selectedItems={[{ value: 'item-01' }]}>
-          <Item value="item-01" href="#01" isSelected data-test-id="item-01">
+          <Menu.Item value="item-01" href="#01" isSelected data-test-id="item-01">
             Link 1
-          </Item>
-          <Item value="item-02" href="#02" isSelected data-test-id="item-02">
+          </Menu.Item>
+          <Menu.Item value="item-02" href="#02" isSelected data-test-id="item-02">
             Link 2
-          </Item>
+          </Menu.Item>
         </TestMenu>
       );
       await floating();
@@ -991,9 +1011,9 @@ describe('Menu', () => {
       expect(() => {
         render(
           <TestMenu defaultExpanded>
-            <ItemGroup type="checkbox" aria-label="Plants">
-              <Item value="Flower" href="https://example.com" />
-            </ItemGroup>
+            <Menu.ItemGroup type="checkbox" aria-label="Plants">
+              <Menu.Item value="Flower" href="https://example.com" />
+            </Menu.ItemGroup>
           </TestMenu>
         );
       }).toThrow("Error: expected useMenu anchor item 'Flower' to not use 'checkbox'");
@@ -1007,7 +1027,7 @@ describe('Menu', () => {
       expect(() => {
         render(
           <TestMenu defaultExpanded>
-            <Item value="item-01" href="https://example.com" type="add" />
+            <Menu.Item value="item-01" href="https://example.com" type="add" />
           </TestMenu>
         );
       }).toThrow(/can't use type/u);

@@ -24,7 +24,6 @@ import { StyledOptionSelectionIcon } from '../../views/dropdown/StyledOptionSele
 import { StyledOptionTypeIcon } from '../../views/dropdown/StyledOptionTypeIcon';
 import { COMPONENT_IDS } from '../utils';
 import { toOption } from './comboboxUtils';
-import { OptionMeta } from './OptionMeta';
 
 const OptionComponent = forwardRef<HTMLLIElement, IOptionProps>(
   (
@@ -132,7 +131,7 @@ const OptionComponent = forwardRef<HTMLLIElement, IOptionProps>(
   }
 );
 
-OptionComponent.displayName = 'Option';
+OptionComponent.displayName = 'Combobox.Option';
 
 OptionComponent.propTypes = {
   hasSelection: PropTypes.bool,
@@ -149,8 +148,4 @@ OptionComponent.propTypes = {
 /**
  * @extends LiHTMLAttributes<HTMLLIElement>
  */
-export const Option = OptionComponent as typeof OptionComponent & {
-  Meta: typeof OptionMeta;
-};
-
-Option.Meta = OptionMeta;
+export const Option = OptionComponent;
