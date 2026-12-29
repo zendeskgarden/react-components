@@ -10,13 +10,7 @@ import { useCallback, useState } from 'react';
 import Icon from 'svg-icons-legacy/src/16/leaf-stroke.svg';
 import StartIcon from 'svg-icons-legacy/src/16/search-stroke.svg';
 
-import {
-  Combobox,
-  Field,
-  Grid,
-  IComboboxProps,
-  IOptionProps
-} from '../../../src/index';
+import { Combobox, Field, Grid, IComboboxProps, IOptionProps } from '../../../src/index';
 import { IOption, Options } from './types';
 
 const toLabel = (option: IOption) => option.label || option.value;
@@ -49,6 +43,7 @@ interface IArgs extends Omit<IComboboxProps, 'startIcon' | 'endIcon' | 'renderVa
 }
 
 export const ComboboxStory = ({
+  'aria-label': ariaLabel,
   hasField = true,
   label,
   isLabelRegular,
@@ -108,6 +103,7 @@ export const ComboboxStory = ({
 
   const combobox = (
     <Combobox
+      aria-label={ariaLabel || (hasField ? undefined : label || 'Label')}
       validation={validation}
       {...args}
       startIcon={startIcon ? <StartIcon /> : undefined}
