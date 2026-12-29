@@ -24,7 +24,8 @@ export const Example: StoryObj<typeof SplitButtonStory> = {
   name: 'SplitButton',
   args: {
     'aria-label': 'Label',
-    children: 'Text'
+    children: 'Text',
+    isPill: true
   },
   argTypes: {
     children: { table: { category: 'Button' } },
