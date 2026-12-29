@@ -156,7 +156,6 @@ export { default as getLineHeight } from './theming/utils/getLineHeight';
 export { getMenuPosition } from './theming/utils/getMenuPosition';
 export { default as mediaQuery } from './theming/utils/mediaQuery';
 export { default as menuStyles } from './theming/utils/menuStyles';
-export { default as retrieveComponentStyles } from './theming/utils/retrieveComponentStyles';
 export { StyledBaseIcon } from './theming/utils/StyledBaseIcon';
 export { useColorScheme } from './theming/utils/useColorScheme';
 export { useDocument } from './theming/utils/useDocument';
