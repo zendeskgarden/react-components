@@ -7,7 +7,6 @@
 
 import React from 'react';
 import { css } from 'styled-components';
-import { hideVisually } from 'polished';
 import { render } from 'garden-test-utils';
 
 import { Table } from './Table';
@@ -79,12 +78,12 @@ describe('SortableCell', () => {
   });
 
   describe('accessibility', () => {
-    const renderCell = (props = {}, text = 'Updated date') =>
+    const renderCell = (props = {}, content: React.ReactNode = 'Updated date') =>
       render(
         <Table>
           <Head>
             <HeaderRow>
-              <SortableCell {...props}>{text}</SortableCell>
+              <SortableCell {...props}>{content}</SortableCell>
             </HeaderRow>
           </Head>
         </Table>
@@ -96,20 +95,131 @@ describe('SortableCell', () => {
       expect(getByRole('button')).toHaveAccessibleName('Updated date');
     });
 
-    it('always conveys that the button sorts, via aria-roledescription', () => {
+    /* `aria-roledescription` would replace the screen reader's own localized role name */
+    it('keeps the native button role description', () => {
       const unsorted = renderCell();
 
-      expect(unsorted.getByRole('button')).toHaveAttribute('aria-roledescription', 'sort button');
+      expect(unsorted.getByRole('button')).not.toHaveAttribute('aria-roledescription');
       unsorted.unmount();
 
       const asc = renderCell({ sort: 'asc' });
 
-      expect(asc.getByRole('button')).toHaveAttribute('aria-roledescription', 'sort button');
+      expect(asc.getByRole('button')).not.toHaveAttribute('aria-roledescription');
+    });
+
+    it('names the column header by its text only, whatever the sort state', () => {
+      const unsorted = renderCell();
+
+      expect(unsorted.getByRole('columnheader')).toHaveAccessibleName('Updated date');
+      unsorted.unmount();
+
+      const asc = renderCell({ sort: 'asc' });
+
+      expect(asc.getByRole('columnheader')).toHaveAccessibleName('Updated date');
+      expect(asc.getByRole('columnheader')).toHaveAttribute('aria-sort', 'ascending');
       asc.unmount();
 
       const desc = renderCell({ sort: 'desc' });
 
-      expect(desc.getByRole('button')).toHaveAttribute('aria-roledescription', 'sort button');
+      expect(desc.getByRole('columnheader')).toHaveAccessibleName('Updated date');
+      expect(desc.getByRole('columnheader')).toHaveAttribute('aria-sort', 'descending');
+    });
+
+    it('names the column header with cellProps aria-label', () => {
+      const { getByRole } = renderCell({
+        sort: 'asc',
+        cellProps: { 'aria-label': 'Custom header' }
+      });
+
+      expect(getByRole('columnheader')).toHaveAccessibleName('Custom header');
+      expect(getByRole('columnheader')).not.toHaveAttribute('aria-labelledby');
+    });
+
+    it('names the column header with cellProps aria-labelledby', () => {
+      const { getByRole } = render(
+        <>
+          <span id="custom-id">Custom header</span>
+          <Table>
+            <Head>
+              <HeaderRow>
+                <SortableCell sort="asc" cellProps={{ 'aria-labelledby': 'custom-id' }}>
+                  Updated date
+                </SortableCell>
+              </HeaderRow>
+            </Head>
+          </Table>
+        </>
+      );
+
+      expect(getByRole('columnheader')).toHaveAccessibleName('Custom header');
+    });
+
+    it('falls back to the column text when cellProps aria-labelledby is undefined', () => {
+      const { getByRole } = renderCell({
+        sort: 'asc',
+        cellProps: { 'aria-labelledby': undefined }
+      });
+
+      expect(getByRole('columnheader')).toHaveAccessibleName('Updated date');
+    });
+
+    describe('icon-only button', () => {
+      const icon = <svg aria-hidden="true" />;
+
+      it('names the column header with the button aria-labelledby', () => {
+        const { getByRole } = render(
+          <>
+            <span id="date-label">Last updated</span>
+            <Table>
+              <Head>
+                <HeaderRow>
+                  <SortableCell sort="asc" aria-labelledby="date-label">
+                    {icon}
+                  </SortableCell>
+                </HeaderRow>
+              </Head>
+            </Table>
+          </>
+        );
+
+        expect(getByRole('columnheader')).toHaveAccessibleName('Last updated');
+        expect(getByRole('button')).toHaveAccessibleName('Last updated');
+      });
+
+      it('names the column header with the button aria-label', () => {
+        const { getByRole } = renderCell({ sort: 'asc', 'aria-label': 'Last updated' }, icon);
+
+        expect(getByRole('columnheader')).toHaveAccessibleName('Last updated');
+        expect(getByRole('button')).toHaveAccessibleName('Last updated');
+      });
+    });
+
+    it('keeps each column header name as the sorted column changes', () => {
+      const tree = (sortA?: 'asc' | 'desc', sortB?: 'asc' | 'desc') => (
+        <Table>
+          <Head>
+            <HeaderRow>
+              <SortableCell sort={sortA}>Type</SortableCell>
+              <SortableCell sort={sortB}>Soil</SortableCell>
+            </HeaderRow>
+          </Head>
+        </Table>
+      );
+      const { getAllByRole, rerender } = render(tree('asc'));
+      const expectNames = () => {
+        const [a, b] = getAllByRole('columnheader');
+
+        expect(a).toHaveAccessibleName('Type');
+        expect(b).toHaveAccessibleName('Soil');
+      };
+
+      expectNames();
+      rerender(tree('desc'));
+      expectNames();
+      rerender(tree(undefined, 'asc'));
+      expectNames();
+      rerender(tree());
+      expectNames();
     });
 
     it('adds the sort state to the button name when ascending', () => {
@@ -184,101 +294,18 @@ describe('SortableCell', () => {
       expect(after).toHaveAttribute('aria-label', 'sorted descending');
     });
 
-    describe('live region', () => {
-      const tree = (props: { sort?: 'asc' | 'desc'; sortLabels?: object } = {}) => (
-        <Table>
-          <Head>
-            <HeaderRow>
-              <SortableCell {...props}>Updated date</SortableCell>
-            </HeaderRow>
-          </Head>
-        </Table>
-      );
+    /* NVDA announces `aria-sort` changes, so a live region would announce each change twice */
+    it('does not render a live region', () => {
+      const { container, queryByRole } = renderCell({ sort: 'asc' });
 
-      const getRegion = (container: HTMLElement) => {
-        const region = container.querySelector<HTMLElement>('[aria-live]');
-
-        expect(region).toBeInTheDocument();
-
-        return region as HTMLElement;
-      };
-
-      it('renders a polite live region as a sibling of the button', () => {
-        const { container, getByRole } = render(tree({ sort: 'asc' }));
-        const button = getByRole('button');
-        const region = getRegion(container);
-
-        expect(region).toHaveAttribute('aria-live', 'polite');
-        expect(region.parentElement).toBe(button.parentElement);
-        expect(button).not.toContainElement(region);
-      });
-
-      /* A visually hidden `role="status"` (or `<output>`) is announced twice by VoiceOver with Safari */
-      it('does not use the status role or an output element', () => {
-        const { container, queryByRole } = render(tree({ sort: 'asc' }));
-        const region = getRegion(container);
-
-        expect(region).not.toHaveAttribute('role');
-        expect(region.tagName).not.toBe('OUTPUT');
-        expect(queryByRole('status')).not.toBeInTheDocument();
-      });
-
-      it('announces the active sort label and is empty when unsorted', () => {
-        const { container, rerender } = render(tree());
-
-        expect(getRegion(container)).toBeEmptyDOMElement();
-
-        rerender(tree({ sort: 'asc' }));
-
-        expect(getRegion(container)).toHaveTextContent('sorted ascending');
-
-        rerender(tree({ sort: 'desc' }));
-
-        expect(getRegion(container)).toHaveTextContent('sorted descending');
-
-        rerender(tree());
-
-        expect(getRegion(container)).toBeEmptyDOMElement();
-      });
-
-      it('keeps the same element across sort changes so the change is announced', () => {
-        const { container, rerender } = render(tree({ sort: 'asc' }));
-        const before = getRegion(container);
-
-        rerender(tree({ sort: 'desc' }));
-
-        expect(getRegion(container)).toBe(before);
-      });
-
-      it('uses customized text', () => {
-        const { container } = render(
-          tree({ sort: 'desc', sortLabels: { descending: 'orden descendente' } })
-        );
-
-        expect(getRegion(container)).toHaveTextContent('orden descendente');
-      });
-
-      it('is visually hidden but not removed from the accessibility tree', () => {
-        const { container } = render(tree({ sort: 'asc' }));
-        const region = getRegion(container);
-
-        expect(region).toHaveStyle(hideVisually());
-        expect(region).not.toHaveAttribute('hidden');
-        expect(region).not.toHaveStyle('display: none');
-      });
+      expect(container.querySelector('[aria-live]')).not.toBeInTheDocument();
+      expect(queryByRole('status')).not.toBeInTheDocument();
     });
 
     it('applies customized text', () => {
-      const props = {
-        roleDescription: 'botón de ordenar',
-        sortLabels: { ascending: 'orden ascendente', descending: 'orden descendente' }
-      };
+      const props = { ascendingLabel: 'orden ascendente', descendingLabel: 'orden descendente' };
       const unsorted = renderCell(props, 'Fecha');
 
-      expect(unsorted.getByRole('button')).toHaveAttribute(
-        'aria-roledescription',
-        'botón de ordenar'
-      );
       expect(unsorted.getByRole('button')).toHaveAccessibleName('Fecha');
       unsorted.unmount();
 
@@ -292,18 +319,15 @@ describe('SortableCell', () => {
       expect(desc.getByRole('button')).toHaveAccessibleName('Fecha orden descendente');
     });
 
-    it('does not pass roleDescription or sortLabels to the DOM', () => {
-      const { getByRole } = renderCell({
-        roleDescription: 'sort button',
-        sortLabels: { ascending: 'asc' }
-      });
+    it('does not pass the label props to the DOM', () => {
+      const { getByRole } = renderCell({ ascendingLabel: 'asc', descendingLabel: 'desc' });
       const button = getByRole('button');
 
-      expect(button).not.toHaveAttribute('roledescription');
-      expect(button).not.toHaveAttribute('sortlabels');
+      expect(button).not.toHaveAttribute('ascendinglabel');
+      expect(button).not.toHaveAttribute('descendinglabel');
     });
 
-    it('lets an explicit aria-roledescription win', () => {
+    it('passes an explicit aria-roledescription through to the button', () => {
       const { getByRole } = renderCell({ 'aria-roledescription': 'custom' });
 
       expect(getByRole('button')).toHaveAttribute('aria-roledescription', 'custom');
@@ -312,8 +336,8 @@ describe('SortableCell', () => {
     it('requires a non-empty customized text value', () => {
       const spy = jest.spyOn(console, 'error').mockImplementation(() => undefined);
 
-      expect(() => renderCell({ roleDescription: '' })).toThrow();
-      expect(() => renderCell({ sort: 'asc', sortLabels: { ascending: '' } })).toThrow();
+      expect(() => renderCell({ sort: 'asc', ascendingLabel: '' })).toThrow();
+      expect(() => renderCell({ sort: 'desc', descendingLabel: '' })).toThrow();
 
       spy.mockRestore();
     });

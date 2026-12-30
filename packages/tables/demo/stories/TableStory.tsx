@@ -8,6 +8,7 @@
 import React, { useState } from 'react';
 import { StoryFn } from '@storybook/react-vite';
 import { Checkbox, Field } from '@zendeskgarden/react-forms';
+import { Span } from '@zendeskgarden/react-typography';
 import {
   Table,
   ITableProps,
@@ -65,7 +66,10 @@ export const TableStory: StoryFn<IArgs> = ({
 
   return (
     <Table {...args}>
-      <Table.Caption>{caption}</Table.Caption>
+      <Table.Caption>
+        {caption}
+        {!!isSortable && <Span hidden>{caption ? ' ' : ''}Activate a column name to sort.</Span>}
+      </Table.Caption>
       <Table.Head isSticky={isSticky}>
         <Table.HeaderRow>
           {!!hasSelection && (
