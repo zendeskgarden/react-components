@@ -123,6 +123,62 @@ describe('Menu', () => {
     expect(onKeyDown).toHaveBeenCalled();
   });
 
+  it('merges an object ref from buttonProps with the trigger ref', async () => {
+    const ref = createRef<HTMLButtonElement>();
+    const { getByRole } = render(
+      <TestMenu
+        button={props => (
+          <button type="button" {...props}>
+            Custom trigger
+          </button>
+        )}
+        buttonProps={{ ref }}
+      >
+        <Menu.Item value="Flower" />
+      </TestMenu>
+    );
+
+    await floating();
+    const trigger = getByRole('button', { name: 'Custom trigger' });
+
+    expect(ref.current).toBe(trigger);
+
+    trigger.focus();
+    await user.keyboard('{ArrowDown}');
+    expect(getByRole('menuitem', { name: 'Flower' })).toHaveFocus();
+
+    await user.keyboard('{Escape}');
+    expect(trigger).toHaveFocus();
+  });
+
+  it('merges a callback ref from buttonProps with the trigger ref', async () => {
+    const ref = vi.fn();
+    const { getByRole } = render(
+      <TestMenu
+        button={props => (
+          <button type="button" {...props}>
+            Custom trigger
+          </button>
+        )}
+        buttonProps={{ ref }}
+      >
+        <Menu.Item value="Flower" />
+      </TestMenu>
+    );
+
+    await floating();
+    const trigger = getByRole('button', { name: 'Custom trigger' });
+
+    expect(ref).toHaveBeenCalledWith(trigger);
+
+    trigger.focus();
+    await user.keyboard('{ArrowDown}');
+    expect(getByRole('menuitem', { name: 'Flower' })).toHaveFocus();
+
+    await user.keyboard('{Escape}');
+    expect(trigger).toHaveFocus();
+  });
+
   it('applies `defaultExpanded`', async () => {
     const { getByText } = render(
       <TestMenu defaultExpanded>

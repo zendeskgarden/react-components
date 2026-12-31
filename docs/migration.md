@@ -337,6 +337,51 @@ these components:
 - `MediaInput` sets `aria-invalid` from `validation`, as `Input` does. In v9 it
   always rendered `aria-invalid="false"`.
 
+#### Menu
+
+- The `button` render prop's `ref` is now typed `Ref<HTMLButtonElement>`. In v9
+  it was typed `RefObject<HTMLButtonElement>`, even though `Menu` passes a
+  callback ref at runtime, so `ref.current` was never set.
+- Callbacks that forward the props they receive, such as
+  `button={props => <Button {...props} />}`, keep compiling. Replace an
+  explicit `RefObject<HTMLButtonElement>` annotation with
+  `Ref<HTMLButtonElement>`:
+
+  ```tsx
+  import type { Ref, RefObject } from 'react';
+  import { Button, type IButtonProps } from '@zendeskgarden/react-components';
+
+  // Before
+  const renderTrigger = (props: IButtonProps & { ref: RefObject<HTMLButtonElement> }) => (
+    <Button {...props}>Menu</Button>
+  );
+
+  // After
+  const renderTrigger = (props: IButtonProps & { ref: Ref<HTMLButtonElement> }) => (
+    <Button {...props}>Menu</Button>
+  );
+  ```
+
+- `buttonProps` now accepts a `ref` typed `Ref<HTMLButtonElement>`, which `Menu`
+  merges with its own trigger ref. To reach the trigger element, pass your own
+  ref through `buttonProps.ref` instead of reading `props.ref.current` (which
+  now fails to compile and was never set at runtime):
+
+  ```tsx
+  import { useRef } from 'react';
+  import { Button, Menu } from '@zendeskgarden/react-components';
+
+  const Example = () => {
+    const triggerRef = useRef<HTMLButtonElement>(null);
+
+    return (
+      <Menu button={props => <Button {...props}>Menu</Button>} buttonProps={{ ref: triggerRef }}>
+        <Menu.Item value="a">Item</Menu.Item>
+      </Menu>
+    );
+  };
+  ```
+
 #### Table
 
 `Table` has a new design with the same API. Header cells and group row cells

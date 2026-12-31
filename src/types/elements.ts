@@ -708,10 +708,16 @@ export interface IMenuListProps extends HTMLAttributes<HTMLUListElement> {
 export interface IMenuProps extends HTMLAttributes<HTMLUListElement> {
   /** Appends the menu to the element provided */
   appendToNode?: IMenuListProps['appendToNode'];
-  /** Sets the menu button label or renders a provided trigger element */
-  button: string | ((props: IButtonProps & { ref: RefObject<HTMLButtonElement> }) => ReactNode);
-  /** Provides additional props to the menu [Button](/components/button#button) */
-  buttonProps?: IButtonProps;
+  /**
+   * Sets the menu button label or renders a provided trigger element
+   *
+   * @param {Object} props Trigger props, including a `ref` to forward to the trigger element
+   *
+   * @returns {ReactNode} the trigger element
+   */
+  button: string | ((props: IButtonProps & { ref: Ref<HTMLButtonElement> }) => ReactNode);
+  /** Provides additional props to the menu [Button](/components/button#button). Merges `ref` with the menu's trigger ref. */
+  buttonProps?: IButtonProps & { ref?: Ref<HTMLButtonElement> };
   /** Determines default expansion in an uncontrolled menu */
   defaultExpanded?: IUseMenuProps['defaultExpanded'];
   /** Determines focused value on menu initialization */
